@@ -73,6 +73,21 @@ export type RejectedQuote = {
 };
 
 export type AiMode = "fake-sample" | "foundry";
+export type AuthMode = "supabase" | "local";
+
+export type AppConfig = {
+  aiMode: AiMode;
+  authMode: AuthMode;
+  supabaseUrl: string | null;
+  supabaseAnonKey: string | null;
+};
+
+export type AuthUser = {
+  id: string;
+  email: string;
+  name?: string;
+  avatarUrl?: string;
+};
 
 export type Workflow = {
   category: string;
@@ -98,4 +113,121 @@ export type AnalysisResult = {
     isSampleData: boolean;
     estimatedTokens: number;
   };
+};
+
+export type ProjectUpdateEntry = {
+  id: string;
+  type: "created" | "client_update" | "form_submission" | "manual_save";
+  summary: string;
+  updatedFields: string[];
+  createdAt: string;
+};
+
+export type ProjectRecord = {
+  id: string;
+  userId: string;
+  title: string;
+  clientName: string;
+  categories: string[];
+  sources: MaskedSource[];
+  brief: BriefItem[];
+  briefEdits: Record<string, string>;
+  checklist: ChecklistItem[];
+  checkedItems: Record<string, boolean>;
+  questions: QuestionItem[];
+  questionEdits: Record<string, string>;
+  workflows: Workflow[];
+  rejectedQuotes: RejectedQuote[];
+  warnings: string[];
+  updatedFields: string[];
+  updateHistory: ProjectUpdateEntry[];
+  meta?: AnalysisResult["meta"];
+  partial: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProjectSummary = {
+  id: string;
+  title: string;
+  clientName: string;
+  categories: string[];
+  confirmedCount: number;
+  totalCount: number;
+  blockerCount: number;
+  openQuestionCount: number;
+  hasForm: boolean;
+  formActive: boolean;
+  shareToken: string | null;
+  submissionCount: number;
+  updatedFieldsCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FormQuestionType = "short_text" | "long_text" | "date" | "choice";
+
+export type FormQuestion = {
+  id: string;
+  fieldKey: string | null;
+  category: string | null;
+  field: string | null;
+  label: string;
+  prompt: string;
+  type: FormQuestionType;
+  options?: string[];
+  required: boolean;
+  placeholder?: string;
+  priority?: 1 | 2 | 3;
+};
+
+export type ProjectForm = {
+  id: string;
+  projectId: string;
+  userId: string;
+  shareToken: string;
+  title: string;
+  intro: string;
+  questions: FormQuestion[];
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FormAnswer = {
+  questionId: string;
+  fieldKey: string | null;
+  label: string;
+  prompt: string;
+  answer: string;
+};
+
+export type FormSubmission = {
+  id: string;
+  formId: string;
+  projectId: string;
+  clientName: string;
+  clientNote: string;
+  answers: FormAnswer[];
+  appliedFields: string[];
+  submittedAt: string;
+};
+
+export type ProjectDetail = {
+  project: ProjectRecord;
+  form: ProjectForm | null;
+  submissions: FormSubmission[];
+};
+
+export type NotificationItem = {
+  id: string;
+  userId: string;
+  projectId: string | null;
+  submissionId: string | null;
+  type: "form_submission" | "brief_updated";
+  title: string;
+  message: string;
+  updatedFields: string[];
+  isRead: boolean;
+  createdAt: string;
 };

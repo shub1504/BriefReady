@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Check, Copy, Sparkles } from "lucide-react";
 import type { BriefItem, VerifiedQuote } from "../types.ts";
 
 type Props = {
@@ -7,6 +8,7 @@ type Props = {
   setFilter: (value: BriefItem["status"] | "all") => void;
   categoryLabels: Record<string, string>;
   edits: Record<string, string>;
+  updatedFields?: string[];
   onEdit: (fieldKey: string, value: string) => void;
   onSelectQuote: (quote: VerifiedQuote) => void;
 };
@@ -46,11 +48,21 @@ function formatBriefText(
   return lines.join("\n").trim();
 }
 
-export function BriefView({ filter, setFilter, brief, categoryLabels, edits, onEdit, onSelectQuote }: Props) {
+export function BriefView({
+  filter,
+  setFilter,
+  brief,
+  categoryLabels,
+  edits,
+  updatedFields = [],
+  onEdit,
+  onSelectQuote,
+}: Props) {
   const [copied, setCopied] = useState(false);
   const counts = { confirmed: 0, unclear: 0, missing: 0 };
   for (const item of brief) counts[item.status]++;
   const statuses = Object.keys(counts) as BriefItem["status"][];
+  const updatedSet = new Set(updatedFields);
 
   const multiCat = new Set(brief.map((b) => b.category)).size > 1;
   const stageOrder: string[] = [];
@@ -82,36 +94,56 @@ export function BriefView({ filter, setFilter, brief, categoryLabels, edits, onE
       <div className="panel-header">
         <h2 id="brief-heading">Draft brief</h2>
         <button type="button" className="btn-secondary btn-sm" onClick={handleCopy}>
-          {copied ? "Copied!" : "Copy brief"}
+          {copied ? <Check size={14} /> : <Copy size={14} />}
+          <span>{copied ? "Copied!" : "Copy brief"}</span>
         </button>
       </div>
 
       <div className="summary" role="group" aria-label="Brief status">
         <div className="summary-bar" aria-hidden="true">
-          {statuses.filter(status => counts[status] > 0).map(status => (
-            <span key={status} className={`badge-${status}`} style={{ flex: counts[status] }} />
-          ))}
+          {statuses
+            .filter((status) => counts[status] > 0)
+            .map((status) => (
+              <span key={status} className={`badge-${status}`} style={{ flex: counts[status] }} />
+            ))}
         </div>
         <div className="summary-labels">
-          <button aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All {brief.length}</button>
-          {statuses.map(status => (
-            <button key={status} aria-pressed={filter === status} onClick={() => setFilter(status)}><span className={`badge-${status}`}>{counts[status]} {STATUS_LABELS[status]}</span></button>
+          <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
+            All {brief.length}
+          </button>
+          {statuses.map((status) => (
+            <button
+              type="button"
+              key={status}
+              aria-pressed={filter === status}
+              onClick={() => setFilter(status)}
+            >
+              <span className={`badge-${status}`}>
+                {counts[status]} {STATUS_LABELS[status]}
+              </span>
+            </button>
           ))}
         </div>
       </div>
-      {!stageOrder.length && <p>No fields match this filter.</p>}
+      {!stageOrder.length && <p className="muted-copy">No fields match this filter.</p>}
       {stageOrder.map((stage) => (
         <details open key={stage} className="stage-group">
-          <summary className="stage-title">{stage} · {grouped.get(stage)!.length}</summary>
+          <summary className="stage-title">
+            {stage} · {grouped.get(stage)!.length}
+          </summary>
           <div className="brief-list">
             {grouped.get(stage)!.map((item) => {
               const isEdited = edits[item.fieldKey] !== undefined;
+              const isAutoUpdated = updatedSet.has(item.fieldKey);
               const value = edits[item.fieldKey] ?? item.displayValue;
               const confirmedQuotes = item.quotes.filter((q) => q.status !== "unclear");
               const unclearQuotes = item.quotes.filter((q) => q.status === "unclear");
 
               return (
-                <article key={item.fieldKey} className={`brief-card status-${item.status}`}>
+                <article
+                  key={item.fieldKey}
+                  className={`brief-card status-${item.status}${isAutoUpdated ? " is-updated" : ""}`}
+                >
                   <div className="brief-card-top">
                     <div className="brief-label-row">
                       <label htmlFor={`brief-${item.fieldKey}`} className="brief-label">
@@ -120,6 +152,11 @@ export function BriefView({ filter, setFilter, brief, categoryLabels, edits, onE
                       <span className="priority-pill">P{item.priority}</span>
                     </div>
                     <div className="badge-row">
+                      {isAutoUpdated && (
+                        <span className="badge badge-updated">
+                          <Sparkles size={11} /> Updated from client
+                        </span>
+                      )}
                       {isEdited && <span className="badge badge-edited">Edited</span>}
                       <span className={`badge badge-${item.status}`}>{STATUS_LABELS[item.status]}</span>
                     </div>

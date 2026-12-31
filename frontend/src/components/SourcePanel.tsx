@@ -1,6 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, ClipboardPaste, CodeXml, Film, Megaphone, MessageSquareText, Palette, PenLine, RotateCcw, ShieldCheck, Sparkles, Tag, X, type LucideIcon } from "lucide-react";
-import { Sculpture } from "./LineArt.tsx";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  ClipboardPaste,
+  CodeXml,
+  Film,
+  Megaphone,
+  MessageSquareText,
+  Palette,
+  PenLine,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Tag,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { Attachments } from "./Attachments.tsx";
 import type { FrameworkSummary, MaskedSource } from "../types.ts";
 
@@ -9,27 +26,37 @@ export const MAX_CHARS = 10_000;
 export const EXAMPLE_REQUESTS = [
   {
     id: "tech",
-    label: "Web app",
+    label: "Booking web app",
+    category: "technology",
+    preview: "Appointment booking & online payments within 3 weeks",
     text: "I need a booking system where customers can book appointments and pay online within 3 weeks.",
   },
   {
     id: "design",
-    label: "Brand design",
+    label: "Logo & packaging",
+    category: "creative-design",
+    preview: "New store logo and warm-toned packaging before launch",
     text: "I need a logo and packaging design for our new store. It should look modern and use warm colours before opening next month.",
   },
   {
     id: "marketing",
-    label: "Ad campaign",
+    label: "Social ad campaign",
+    category: "marketing",
+    preview: "Promote an online course to students on a low budget",
     text: "I want to promote our online course on social media to get more leads for students. Keep the budget low.",
   },
   {
     id: "media",
-    label: "Video editing",
+    label: "Instagram reels",
+    category: "media-production",
+    preview: "Edit three short reels with subtitles from supplied footage",
     text: "Edit three short Instagram reels with subtitles. We'll send the footage.",
   },
   {
     id: "writing",
     label: "SEO blog posts",
+    category: "writing-content",
+    preview: "Five AI articles for our site needed ASAP",
     text: "Write five SEO-friendly blog posts about AI for our website. We need them ASAP.",
   },
 ];
@@ -109,9 +136,15 @@ type Props = {
   loading: boolean;
   attachments: React.ComponentProps<typeof Attachments>;
   canAnalyze: boolean;
+  analyzeLabel?: string;
 };
 
-function CategoryPicker({ frameworks, selected, onSelect, loading }: Pick<Props, "frameworks" | "selected" | "onSelect" | "loading">) {
+function CategoryPicker({
+  frameworks,
+  selected,
+  onSelect,
+  loading,
+}: Pick<Props, "frameworks" | "selected" | "onSelect" | "loading">) {
   const [draft, setDraft] = useState<string[] | null>(null);
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -125,44 +158,75 @@ function CategoryPicker({ frameworks, selected, onSelect, loading }: Pick<Props,
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [draft]);
 
-  const label = selected.length === 0 ? "Auto-detect category" :
-    selected.length === 1 ? frameworks.find(f => f.category === selected[0])?.label ?? selected[0] :
-    `${selected.length} categories`;
+  const label =
+    selected.length === 0
+      ? "Auto-detect category"
+      : selected.length === 1
+        ? frameworks.find((f) => f.category === selected[0])?.label ?? selected[0]
+        : `${selected.length} categories`;
 
   return (
-    <div className="picker" ref={container}
-      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDraft(null); }}
-      onKeyDown={e => {
+    <div
+      className="picker"
+      ref={container}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setDraft(null);
+      }}
+      onKeyDown={(e) => {
         if (e.key === "Escape") {
           setDraft(null);
           trigger.current?.focus();
         }
-      }}>
-      <button ref={trigger} className="picker-toggle" disabled={loading} aria-expanded={!!draft}
-        onClick={() => setDraft(draft ? null : selected)}>
-        {selected.length ? <Tag size={16}/> : <Sparkles size={17}/>}
-        {label}<ChevronDown size={15}/>
+      }}
+    >
+      <button
+        type="button"
+        ref={trigger}
+        className="picker-toggle"
+        disabled={loading}
+        aria-expanded={!!draft}
+        onClick={() => setDraft(draft ? null : selected)}
+      >
+        {selected.length ? <Tag size={16} /> : <Sparkles size={16} />}
+        <span>{label}</span>
+        <ChevronDown size={15} />
       </button>
       {draft && (
         <div role="group" aria-label="Project categories" className="picker-list">
-          <button aria-pressed={!draft.length} onClick={() => setDraft([])}>
-            <Sparkles size={16}/>Auto-detect{!draft.length && <Check size={16}/>}
+          <button type="button" aria-pressed={!draft.length} onClick={() => setDraft([])}>
+            <Sparkles size={15} />
+            <span>Auto-detect</span>
+            {!draft.length && <Check size={15} />}
           </button>
-          {frameworks.map(({ category, label }) => {
+          {frameworks.map(({ category, label: fwLabel }) => {
             const Icon = categoryIcons[category] ?? Tag;
             const active = draft.includes(category);
             return (
-              <button key={category} aria-pressed={active}
-                onClick={() => setDraft(active ? draft.filter(c => c !== category) : [...draft, category])}>
-                <Icon size={16}/>{label}{active && <Check size={16}/>}
+              <button
+                type="button"
+                key={category}
+                aria-pressed={active}
+                onClick={() =>
+                  setDraft(active ? draft.filter((c) => c !== category) : [...draft, category])
+                }
+              >
+                <Icon size={15} />
+                <span>{fwLabel}</span>
+                {active && <Check size={15} />}
               </button>
             );
           })}
-          <button className="apply" onClick={() => {
-            onSelect(draft);
-            setDraft(null);
-            trigger.current?.focus();
-          }}>Apply selection</button>
+          <button
+            type="button"
+            className="apply"
+            onClick={() => {
+              onSelect(draft);
+              setDraft(null);
+              trigger.current?.focus();
+            }}
+          >
+            Apply selection
+          </button>
         </div>
       )}
     </div>
@@ -181,6 +245,7 @@ export function SourcePanel({
   loading,
   attachments,
   canAnalyze,
+  analyzeLabel = "Generate brief",
 }: Props) {
   const overLimit = requestText.length > MAX_CHARS;
   const [pasteError, setPasteError] = useState(false);
@@ -207,57 +272,119 @@ export function SourcePanel({
     <>
       <section className="source-panel" aria-labelledby="source-heading">
         <div className="panel-header">
-          <h2 id="source-heading"><MessageSquareText size={20}/>Client request</h2>
+          <h2 id="source-heading">
+            <MessageSquareText size={19} />
+            <span>Client request</span>
+          </h2>
           {hasResults ? (
-            <button disabled={loading} onClick={onReset}><RotateCcw size={15}/>Start over</button>
+            <button type="button" disabled={loading} onClick={onReset}>
+              <RotateCcw size={15} />
+              <span>Start over</span>
+            </button>
           ) : requestText ? (
-            <button disabled={loading} onClick={() => onChangeText("")}><X size={16}/>Clear</button>
+            <button type="button" disabled={loading} onClick={() => onChangeText("")}>
+              <X size={15} />
+              <span>Clear</span>
+            </button>
           ) : (
-            <button className="paste" disabled={loading} onClick={paste}><ClipboardPaste size={15}/>Paste<span> from clipboard</span></button>
+            <button type="button" className="paste" disabled={loading} onClick={paste}>
+              <ClipboardPaste size={15} />
+              <span>Paste from clipboard</span>
+            </button>
           )}
         </div>
+
         <div className="editor">
-          <textarea id="request-input" aria-labelledby="source-heading" aria-invalid={overLimit}
-            value={requestText} disabled={loading}
-            onChange={(e) => { setPasteError(false); onChangeText(e.target.value); }}
+          <textarea
+            id="request-input"
+            aria-labelledby="source-heading"
+            aria-invalid={overLimit}
+            value={requestText}
+            disabled={loading}
+            onChange={(e) => {
+              setPasteError(false);
+              onChangeText(e.target.value);
+            }}
             onKeyDown={(e) => {
               if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && canAnalyze && !overLimit) {
                 e.preventDefault();
                 onAnalyze();
               }
             }}
-            placeholder="Paste a client email, message, or project description here…"
+            placeholder="Paste a client email, WhatsApp/Slack message, or project notes here..."
           />
           <div className="editor-tools">
-            <span className="privacy"><ShieldCheck size={15}/>Emails and phone numbers are masked</span>
+            <span className="privacy">
+              <ShieldCheck size={15} />
+              <span>Emails and phone numbers are masked before analysis</span>
+            </span>
             <span className={overLimit ? "over-limit" : "counter"}>
               {requestText.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
             </span>
           </div>
         </div>
-        <Attachments {...attachments}/>
-        {pasteError && <p className="notice" role="status">Couldn’t read clipboard text. Paste directly into the box.</p>}
-        {overLimit && <p className="over-limit" role="alert">Shorten the request to 10,000 characters.</p>}
+
+        <Attachments {...attachments} />
+
+        {pasteError && (
+          <p className="notice" role="status">
+            Couldn’t read clipboard text. Paste directly into the text box above.
+          </p>
+        )}
+        {overLimit && (
+          <p className="over-limit" role="alert">
+            Shorten the pasted text to 10,000 characters or upload it as a document.
+          </p>
+        )}
+
         <div className="actions">
-          <CategoryPicker {...{ frameworks, selected, onSelect, loading }}/>
-          <button className="btn-primary" onClick={onAnalyze} aria-keyshortcuts="Control+Enter Meta+Enter"
-            disabled={!canAnalyze || loading || overLimit}>
-            {attachments.reading ? "Reading files…" : loading ? "Analyzing…" : "Analyze request"}<ArrowRight size={19}/>
+          <CategoryPicker {...{ frameworks, selected, onSelect, loading }} />
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={onAnalyze}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            disabled={!canAnalyze || loading || overLimit}
+          >
+            <span>
+              {attachments.reading
+                ? "Reading files…"
+                : loading
+                  ? "Analyzing request…"
+                  : analyzeLabel}
+            </span>
+            <ArrowRight size={18} />
           </button>
         </div>
-
       </section>
+
       {!hasResults && !loading && !attachments.files.length && (
         <section className="examples" aria-label="Try an example">
-          <h2>Try an example</h2>
+          <div className="examples-head">
+            <h2>Try an example request</h2>
+            <span>Click any sample to load it into the editor</span>
+          </div>
           <div className="sample-grid">
-            {EXAMPLE_REQUESTS.map(example => (
-              <button key={example.id} className={example.id} onClick={() => loadExample(example.text)}>
-                <Sculpture id={example.id}/>
-                <ArrowUpRight size={18}/>
-                {example.label}
-              </button>
-            ))}
+            {EXAMPLE_REQUESTS.map((example) => {
+              const Icon = categoryIcons[example.category] ?? Tag;
+              return (
+                <button
+                  type="button"
+                  key={example.id}
+                  className="sample-card"
+                  onClick={() => loadExample(example.text)}
+                >
+                  <div className="sample-card-top">
+                    <span className={`sample-icon ${example.id}`}>
+                      <Icon size={16} />
+                    </span>
+                    <ArrowUpRight size={15} className="sample-arrow" />
+                  </div>
+                  <strong>{example.label}</strong>
+                  <span className="sample-preview">{example.preview}</span>
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
@@ -265,14 +392,18 @@ export function SourcePanel({
   );
 }
 
-export function Evidence({ sources, quote, onClose }: {
+export function Evidence({
+  sources,
+  quote,
+  onClose,
+}: {
   sources: MaskedSource[];
   quote: { text: string; sourceId: string } | null;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [active, setActive] = useState(quote?.sourceId ?? sources[0]?.id);
-  const source = sources.find(s => s.id === active);
+  const source = sources.find((s) => s.id === active);
   useEffect(() => {
     dialog.current?.showModal();
     dialog.current?.querySelector(".source-text .quote-mark")?.scrollIntoView({ block: "center" });
@@ -281,15 +412,30 @@ export function Evidence({ sources, quote, onClose }: {
     <dialog ref={dialog} className="evidence" aria-label="Source evidence" onClose={onClose}>
       <div className="panel-header">
         <h2>Source evidence</h2>
-        <button aria-label="Close evidence" onClick={() => dialog.current?.close()}><X size={20}/></button>
+        <button type="button" aria-label="Close evidence" onClick={() => dialog.current?.close()}>
+          <X size={20} />
+        </button>
       </div>
-      <select value={active} onChange={e => setActive(e.target.value)} aria-label="Select source">
-        {sources.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+      <select value={active} onChange={(e) => setActive(e.target.value)} aria-label="Select source">
+        {sources.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
       </select>
-      <p className="legend">Masked copy · <mark className="vague-mark">Vague wording</mark> · <mark className="quote-mark">Selected quote</mark></p>
-      {source && <p className="source-text" key={source.id}>
-        {renderHighlightedSource(source.text, quote && quote.sourceId === active ? quote.text : null, source.id)}
-      </p>}
+      <p className="legend">
+        Masked copy · <mark className="vague-mark">Vague wording</mark> ·{" "}
+        <mark className="quote-mark">Selected quote</mark>
+      </p>
+      {source && (
+        <p className="source-text" key={source.id}>
+          {renderHighlightedSource(
+            source.text,
+            quote && quote.sourceId === active ? quote.text : null,
+            source.id,
+          )}
+        </p>
+      )}
     </dialog>
   );
 }

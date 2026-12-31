@@ -39,17 +39,28 @@ Expect **Creative & Design** and **Technology**. Expand each category on the ove
 
 The live adapter sends masked passages and the relevant field definitions using the Azure AI Projects SDK. It uses `store: false` and allows one retry for malformed model output. Authentication errors and rate limits surface to the user. Longer documents and multiple categories can require several sequential, billable requests. Keep the remote prompt aligned with [agent/instructions.txt](agent/instructions.txt). Editing the local file does not publish it.
 
+### Supabase mode (Projects, Client Forms & Notifications)
+
+Quick Brief works without any database or login. To enable persistent **Projects**, **Google Sign-In** (Supabase Auth), shareable **Client Forms**, and **Notifications**:
+
+1. Create a Supabase project and open **SQL Editor**. Run [supabase/schema.sql](supabase/schema.sql) to create `projects`, `project_forms`, `form_submissions`, and `notifications` with Row Level Security policies.
+2. In your Supabase Dashboard under **Authentication -> Providers**, enable **Google** (and add your redirect URL, e.g. `http://localhost:5173` and `http://localhost:3001`).
+3. Add these variables to your root `.env` (see [.env.example](.env.example)):
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (required on the backend to accept anonymous client form submissions and create owner notifications)
+4. When those Supabase variables are omitted locally, BriefReady automatically falls back to a local JSON store (`data/briefready-store.json`) and a local preview sign-in option so you can test every feature offline.
+
 ## Use the workspace
 
-1. **Collect sources.** Paste an email or chat, choose an example, or use **Add files**, **Add folder** or drag and drop. A message is optional when documents contain readable text. Expand filenames to preview and include or exclude individual passages. Check warnings before accepting a partial selection.
-2. **Choose scope.** Keep **Auto-detect category** or select one or more categories and apply the selection. Choose **Analyze request** or press Ctrl+Enter (Cmd+Enter on Mac) in the editor. Selecting categories again after analysis can trigger another run.
-3. **Review the overview.** Edit the project title, inspect the coverage and counts, then expand a category. Each stage lists its goal and the number of confirmed fields. **Ask next** shows the highest-priority outstanding question for that category. Select a field to jump directly to its editor.
-4. **Check the draft.** Filter by status, expand stages and select a quote to see it highlighted in the masked source. The **Sources** panel also lets you switch files, pages, slides or paragraphs. Dashed highlights indicate potentially vague wording. Editing a field changes the draft and checklist while preserving the original evidence status.
-5. **Track and clarify.** Tick off checklist items and monitor progress. Questions are editable and sorted by priority. The first seven appear by default. Use **More** for the rest. For mixed projects, category labels distinguish similarly named fields in the checklist and questions. The copy controls include all items, even when a view is filtered or collapsed.
-6. **Export.** Open **Export brief**, review the client copy and choose **Download PDF** or **Word (.docx)**. Both formats share the same draft model and use the latest edits. The browser generates the file locally. It groups project goals, deliverables, timing, cost, other requirements, proposed edits and open questions in plain language. It omits internal field keys, priority codes and source paths. Sample and partial drafts are labeled.
-7. **Revise or reset.** Use **Edit request** to update the input. If the sources change, the old results are flagged until you analyze again. **New brief** resets the workspace.
+1. **Quick Brief (No account needed).** Paste an email or chat, choose an example, or use **Add files**, **Add folder** or drag and drop. Expand filenames to preview and include or exclude individual passages. Keep **Auto-detect category** or choose categories manually, then generate the brief. Quick Brief data stays only in your browser tab and is cleared on refresh—export PDF or Word before closing, or click **Save to Projects**.
+2. **Review the overview and draft.** Edit the project title, inspect coverage and stage progress, filter by status, edit any brief field, and click any source quote to view it highlighted in the masked source text.
+3. **Track and clarify.** Tick off checklist items and monitor progress. Edit prioritized questions (P1 blocks work, P2 affects time/cost, P3 can wait) or copy them.
+4. **Projects (Login required).** Sign in with Google (via Supabase) to save briefs into **Projects**. Each project stores one client request's full brief, edits, checklist, sources, and update timeline. Use **Add client update** inside any project to paste follow-up emails or files and merge new info into the brief.
+5. **Client Forms & Notifications.** Inside a saved project's **Questions** tab, click **Generate form** to customize, reorder, add, or delete questions, preview the form, and share the `/form/<token>` link with your client. When the client submits the form, BriefReady automatically updates the mapped project brief fields and notifies you in the **Notifications** tab.
+6. **Export.** Open **Export brief**, review the client copy and choose **Download PDF** or **Word (.docx)**.
 
-The responsive interface has dark and light themes. Only the theme preference is retained across visits. **Export before refreshing, replacing a request or closing the page.** There is no saved project history.
+The responsive interface defaults to a clean light workspace with a dark theme toggle stored in browser preferences.
 
 ## Category workflows
 
@@ -171,9 +182,19 @@ The Express server serves the compiled UI and same-origin API. File processing a
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /api/health` | Returns `{"ok":true}`. |
+| `GET /api/config` | Returns runtime `aiMode`, `authMode` (`supabase` or `local`), and public Supabase client config. |
 | `GET /api/frameworks` | Returns category IDs, labels, field definitions and `aiMode` (`fake-sample` or `foundry`). |
 | `POST /api/upload` | Multipart form with repeated `files` entries. Returns `documents[]` with IDs, names, labeled text parts and optional warnings. |
-| `POST /api/analyze` | Accepts selected sources, optional `categories` and optional `documents: true`. Text-only clients can send up to 20 sources within the combined text limit. |
+| `POST /api/analyze` | Accepts selected sources, optional `categories` and optional `documents: true`. Temporary analysis (no persistence). |
+| `GET /api/projects` | Authenticated list of saved projects owned by the signed-in user. |
+| `POST /api/projects` | Authenticated creation of a saved project from analyzed brief state. |
+| `GET / PATCH / DELETE /api/projects/:id` | Authenticated read, edit persistence, and deletion of a single project. |
+| `POST /api/projects/:id/update-info` | Authenticated merge of follow-up client text or documents into an existing project brief. |
+| `POST /api/projects/:id/forms` | Authenticated creation/customization of the project's client form from its Questions tab. |
+| `GET /api/public/forms/:token` | Public read of an active client questionnaire link. |
+| `POST /api/public/forms/:token/submit` | Public submission of client answers; auto-updates the linked project brief and creates an owner notification. |
+| `GET /api/notifications` | Authenticated list of account notifications and unread count. |
+| `PATCH /api/notifications/:id/read` & `POST /api/notifications/read-all` | Authenticated read status updates for notifications. |
 
 Example analysis request
 
@@ -262,4 +283,4 @@ The first version combined pasted-text analysis, privacy masking, evidence verif
 | Aryan Yadav | Backend API, analysis, writing and media frameworks |
 | Muskan Sharma | Frontend, design and marketing frameworks |
 
-See [PLAN.md](PLAN.md) for design notes and [BUILD_LOG.md](BUILD_LOG.md) for the earlier build history. Some entries describe planned work. Client forms, response storage, user accounts, automatic brief updates from replies and hosted deployment are outside the current implementation. The local API has no user authentication. Review access controls before exposing it publicly.
+See [PLAN.md](PLAN.md) for earlier design notes and [BUILD_LOG.md](BUILD_LOG.md) for build history. Temporary Quick Briefs remain completely stateless without login, while Projects, customizable Client Forms, auto-updating brief answers, and Notifications use Supabase Auth + Postgres (or the local fallback store when Supabase credentials are omitted).

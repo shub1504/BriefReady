@@ -1,7 +1,7 @@
 # BriefReady — Plan & API Contract (Team Codetrix)
 
 > Status: **Stage 1 complete — waiting for official build-window confirmation before starting Stage 2.**
-> Stack: React + Vite + TypeScript, Node.js + Express (single Render free web service), **Microsoft Foundry prompt agent** (`briefready-analyst` on resource `<your-foundry-resource>`, project `<your-foundry-project>`, resource group `<your-resource-group>`, UAE North — Azure for Students), Azure SQL Database free offer (auth/sessions only). No AWS or Amplify.
+> Stack: React + Vite + TypeScript, Node.js + Express (single Render free web service), **Microsoft Foundry prompt agent** (`briefready-analyst` on resource `<your-foundry-resource>`, project `<your-foundry-project>`, resource group `<your-resource-group>`, UAE North — Azure for Students), Azure SQL Database free offer (planned for accounts, sessions and opt-in projects). No AWS or Amplify.
 
 ## Safety & Isolation Boundary
 - All Azure work targets the existing BriefReady Foundry resource **`<your-foundry-resource>`**, project **`<your-foundry-project>`**, in resource group **`<your-resource-group>`** (UAE North). Do **not** create duplicate resources.
@@ -27,7 +27,7 @@
 - Package APIs: `@azure/ai-projects` (`AIProjectClient`) + `@azure/identity` (`DefaultAzureCredential`).
 - Invokes the Foundry prompt agent `briefready-analyst` through `openAIClient.responses.create(...)` with:
   - `agent_reference: { name: FOUNDRY_AGENT_NAME, type: "agent_reference" }`
-  - `store: false` (no conversation history, no server-side response storage)
+  - `store: false` (Foundry request setting, independent of saving a BriefReady project)
   - No API keys accepted by the agent
 - Exact parameter shapes (e.g., `max_output_tokens`, sync vs async `getOpenAIClient()`) will be verified against the installed `@azure/ai-projects` TypeScript types in Stage 4.
 - `agent/instructions.txt` will be stored in the repo, with a test verifying framework JSON category and field ids match it.
@@ -139,9 +139,11 @@ Uses a **server-side session synchronizer token** (plus `SameSite=Lax` cookie an
 - Both `POST /api/analyze` and `POST /api/reply` **always mask all incoming text again on the server** — every `sources[].text` entry **and** `replyText` — using the backend's deterministic `maskPersonalData()` function before calling the AI model.
 - The server never trusts any client-side masked flag or pre-masked text.
 - **Quote verification runs strictly against that server-masked text.**
-- Request text, reply text, and file text are never logged or stored.
+- Keep request bodies, document text, answers and private links out of logs. Temporary analysis does not save a brief. Only the explicit project and form actions below may persist project content.
 
-## API Contract (`/api`)
+## Proposed API contract (`/api`)
+
+See README.md for currently implemented routes. Temporary analysis remains available without an account, including after accounts launch.
 Standard error shape:
 ```json
 { "error": "Human-readable message", "code": "ERROR_CODE" }
@@ -154,9 +156,9 @@ Standard error shape:
 | `POST /api/auth/login` | Public | Origin + JSON | `{ "email": "...", "password": "..." }` | `{ "user": { "id": 1, "email": "..." }, "csrfToken": "..." }` + cookie |
 | `POST /api/auth/logout` | Cookie | `X-CSRF-Token` | — | `{ "ok": true }` |
 | `GET /api/auth/me` | Cookie | No | — | `{ "user": { "id": 1, "email": "..." }, "csrfToken": "..." }` or `401` |
-| `GET /api/frameworks` | Cookie | No | — | `{ "frameworks": [{ "category": "technology", "label": "Technology", "fields": [...] }] }` |
-| `POST /api/upload` | Cookie | `X-CSRF-Token` | `multipart/form-data` (`files`) | `{ "documents": [{ "id": "...", "name": "brief.pdf", "parts": [{ "label": "Page 1", "text": "..." }] }] }` |
-| `POST /api/analyze` | Cookie | `X-CSRF-Token` | `{ "sources": [{ "id": "s1", "name": "Pasted text", "text": "..." }], "categories"?: ["technology"] }` | Analysis response (below) |
+| `GET /api/frameworks` | Public | No | — | `{ "frameworks": [{ "category": "technology", "label": "Technology", "fields": [...] }] }` |
+| `POST /api/upload` | Public | If authenticated | `multipart/form-data` (`files`) | `{ "documents": [{ "id": "...", "name": "brief.pdf", "parts": [{ "label": "Page 1", "text": "..." }] }] }` |
+| `POST /api/analyze` | Public | If authenticated | `{ "sources": [{ "id": "s1", "name": "Pasted text", "text": "..." }], "categories"?: ["technology"] }` | Analysis response (below) |
 | `POST /api/reply` | Cookie | `X-CSRF-Token` | `{ "sources": [...], "replyText": "...", "categories": ["technology"], "currentBrief": [...], "userEditedFieldIds": ["technology:deadline"] }` | Analysis response (below) + `updatedFields: ["technology:features"]` |
 
 **Analysis response shape (`/api/analyze` and `/api/reply`):**
@@ -271,15 +273,41 @@ Example client copy for a hypothetical booking project
 
 **Acceptance check:** The exported document matches the preview, handles long text and page breaks, and remains understandable without opening BriefReady. Missing details are never invented.
 
-### 4. Client forms and responses
+### 4. Temporary briefs and saved projects (proposed)
+
+**Temporary is the default for every new brief, even when signed in.** Upload, analyze, edit, copy and export work without an account or database. Signing in, viewing the consent screen or canceling it must never save a brief.
+
+| Action | Temporary brief | Saved project |
+| --- | --- | --- |
+| Analyze files, review evidence and edit | Yes, for the current session | Yes, while sources are available |
+| Copy questions or export PDF and Word | Yes | Yes |
+| Resume after closing the app | No | Yes, from My projects |
+| Publish a client form and view responses | No | Yes, per project |
+
+#### Start project
+
+1. Offer **Start project** beside **Export brief** after analysis. If the user chooses it, sign them in without discarding their in-memory work. If they cancel, return to the current draft.
+2. Ask for a project name. Show exactly which data will be kept and let the owner review or remove sensitive details. Brief fields can contain client wording, even when original documents are excluded.
+3. Explain retention and deletion. Require an unchecked, project-specific acknowledgment followed by **Save project**. Provide **Keep temporary** as an equally visible exit. Signing in alone is never permission to save.
+4. Create the project only on explicit confirmation. Record the owner, time and notice version. Save an allowlist of title, categories, structured brief values and statuses, manual edits, checklist state and questions. Never serialize the full analysis response. Exclude original uploads, filenames, full source text, evidence quotes and rejected quotes. After reopening, say that sources must be provided again to inspect evidence or rerun analysis.
+5. Only switch to **Saved project** after the server confirms success. On failure retain the temporary workspace and export options. Show save status for later project edits. A new unrelated brief always starts temporary.
+6. In **My projects**, let owners reopen, export and delete individual projects. Before deletion, explain the consequences and offer export. Revoke links immediately and remove the project, forms and responses under the stated deletion policy. Decide retention, inactivity and backup expiry periods before launch. Do not promise immediate backup removal.
+
+#### Client forms inside a saved project
+
+Saving a project never publishes it. A form belongs to exactly one project. Keep the owner dashboard and public questionnaire separate.
+
+
 
 1. **Owner:** Select questions, edit wording, reorder, choose required fields, and preview the client view. Start with short text, long text, date, and choice fields. Offer “Not decided yet” where appropriate.
 2. **Publish:** Freeze that version of the questions and their field mappings. Generate a revocable, expiring link the owner can copy into email or chat. Later edits create a new version. The form exposes only the approved title, introduction and questions.
-3. **Client:** Open the mobile-friendly link without a BriefReady account, answer, review and submit. Show confirmation and prevent duplicate submissions on retry. Anyone with the link can respond, so do not imply verified identity.
+3. **Client:** Open the mobile-friendly link without a BriefReady account. Explain before submission that answers will be stored, who can view them, how long they are kept and how to request deletion. Save only on explicit submission, with no partial-answer autosave. Show confirmation and prevent duplicate submissions on retry. Anyone with the link can respond, so do not imply verified identity.
 4. **Owner:** Sign in, open **Forms → Responses**, and see awaiting response, submitted, expired or revoked forms. Open a submission to see the time, original questions and answers. Keep submissions separate. A public link cannot read answers.
 5. **Later:** Offer a comparison with the current brief. Apply only answers the owner accepts, highlight conflicts and preserve manual edits. The initial release only needs submission and viewing.
 
-**Storage decision before implementation:** The baseline above limits SQL to authentication and prohibits stored replies. Returning to a submitted form requires an explicit exception. Proposed minimum storage is the owner ID, project label, form version, published questions and field mappings, link expiry and revocation state, submissions and timestamps. Do not persist raw uploads, extracted text or entire briefs for this feature. Explain retention to both parties, agree on a retention period and provide deletion. Protect owner routes with authentication and ownership checks. Use unguessable links, validate answers and rate-limit submissions. Do not log answer bodies or link credentials.
+**Project boundaries.** Require owner authentication and ownership checks for every project read, write, export, publication and response view. Protect authenticated writes against CSRF. Store form versions, questions, field mappings and submissions under the relevant project. Validate answers, rate-limit submission and use expiring, revocable links. Reject form creation without a saved project. Closing a form stops new submissions and leaves existing answers available to the owner.
+
+**Temporary-mode checks.** Verify that anonymous and signed-in analysis, canceled consent and exports create no saved project. Test that saving project A does not persist temporary brief B. Confirm that deleting A invalidates its links and removes its answers without affecting any other project.
 
 **Acceptance check:** A client on a different device submits a form. The owner sees it after signing out and back in. Another owner cannot access it. Expired or revoked links reject new submissions. Real external sharing requires a reachable hosted service. Test locally with two browser profiles first.
 
@@ -288,7 +316,7 @@ Example client copy for a hypothetical booking project
 1. Build the review screen and common draft view using sample mode. Reuse this view for PDF export.
 2. Add file and folder selection, extraction and source tracing. Test mixed files, long requests, older formats and incomplete reads separately. Verify real document interpretation once Foundry access is available.
 3. Finish print-ready PDF export, then editable DOCX.
-4. Add owner accounts, agreed response storage and form publishing. Test submission and retrieval before public deployment. Keep automatic brief updates out of the first release.
+4. Build owner sign-in and opt-in project saving first. Verify temporary mode, project isolation and deletion. Then add form publishing and submission storage. Test submission and retrieval before public deployment. Keep automatic brief updates out of the first release.
 
 ## Stages
 1. Check tools, review existing folder, propose folder structure & API format, Azure quota check guide (**Done — awaiting build-window confirmation**)
