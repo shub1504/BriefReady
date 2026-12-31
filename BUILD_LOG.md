@@ -187,6 +187,33 @@
 - Bare `\d{5}-\d{5}` in a phone regex clashes directly with Indian budget ranges like `20000-30000`; removing it while keeping spaced `5 5` and `+CC` formats cleanly protects both budgets and phone numbers.
 - Keeping `status` on each quote object lets the UI show `"see menu"` (Confirmed) and `"delievery tracking"` (Unclear — To be confirmed) side by side without hiding confirmed requirements.
 
+## 2026-12-31 — Pre-Stage 4 Checks: Real Foundry Names, Bare Indian Phone Masking, Instructions Draft, Browser Check
+
+### Prompts used
+- Real Azure Foundry names: resource `<your-foundry-resource>`, project `<your-foundry-project>`, resource group `<your-resource-group>`, UAE North. Do not create duplicate resources.
+- Pre-Stage 4 checks: (1) test-first check that `98765-43210` and `98765 43210` (without `+91`) are masked while `"budget 20000-30000"` stays unchanged; report any case that cannot be separated reliably; (2) open app in a browser at desktop and phone widths and fix clear layout issues; (3) draft `BriefReady agent instructions.txt` if missing; (4) run tests, typecheck, build, commit locally (no push), and stop before Stage 4.
+
+### What was done (AI-assisted)
+1. **Updated `PLAN.md`:** Replaced `briefready-rg` with resource `<your-foundry-resource>`, project `<your-foundry-project>`, resource group `<your-resource-group>`, UAE North (no duplicate resources).
+2. **Test-first privacy gap check:**
+   - Added test in `test/privacy.test.ts` for `98765-43210`, `98765 43210`, bare `98765-43210 is the number`, and `budget 20000-30000` / `cost 50000-60000` / `price 15000-25000` / `budget 60000-70000`.
+   - Ran `node --test test/privacy.test.ts` → **4 pass, 1 fail** (`98765-43210` was not masked).
+   - Fixed `server/privacy.ts` with context-aware `shouldMaskPhoneMatch`: keeps money/budget/range context unmasked, masks phone-cue context and spaced `5 5`, keeps uncontextualized hyphen/dot round-thousand pairs (`60000-70000`) unmasked, and masks non-round `5-5` pairs (`98765-43210`).
+   - Re-ran all checks → **18/18 tests pass**, `tsc --noEmit` 0 errors, `npm.cmd run build` 0 errors.
+3. **Drafted `BriefReady agent instructions.txt`:** Derived from the BriefReady specification and `frameworks/technology.json` (all 14 Technology field IDs match exactly; other 4 categories marked as proposed IDs to confirm with Aryan & Muskan in Stage 8).
+4. **Browser check attempted:** Started `node dist-server/server/index.js` on `http://localhost:3001` and invoked the browser inspector, which could **not** connect to Chrome because Chrome remote debugging is not enabled (`DevToolsActivePort` missing). Did not fabricate visual observations.
+   - Code-level CSS audit applied safe polish in `src/styles.css`: `min-width: 0` on `.panel`, `overflow-wrap: anywhere` on `.source-text`/`.quote-chip`/`.rejected-list` (prevents unbroken-token overflow on phone screens), and desktop sticky `.source-panel` so clicked quote highlights stay visible beside long briefs.
+   - Stopped the background server cleanly afterwards.
+
+### Ambiguous masking cases (cannot separate with 100% certainty)
+- **Round-thousand phone number with no cue:** e.g. `"98000-43000"` with no `"call"` / `"phone"` / `"+91"` cue is left unmasked because both sides end in `000` like a numeric range.
+- **Non-round hyphenated ID/range with no cue:** e.g. `"ticket 54321-54399"` with no `"budget"`/`"cost"`/`"range"` word is masked as a phone number (safer default for PII).
+- **Space-separated 5+5 numbers with no currency cue:** e.g. `"20000 30000"` without `"budget"`/`"INR"` would be masked.
+
+### Lessons / "Aha" moments
+- Pure regex cannot solve `98765-43210` vs `budget 20000-30000` cleanly — looking at ~30 characters of surrounding context plus round-thousands heuristics catches real-world Indian requests accurately while staying honest about edge cases.
+
+
 
 
 

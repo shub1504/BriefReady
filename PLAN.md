@@ -1,10 +1,10 @@
 # BriefReady — Plan & API Contract (Team Codetrix)
 
 > Status: **Stage 1 complete — waiting for official build-window confirmation before starting Stage 2.**
-> Stack: React + Vite + TypeScript, Node.js + Express (single Render free web service), **Microsoft Foundry prompt agent** (`briefready-analyst` in `briefready-rg`, UAE North — Azure for Students), Azure SQL Database free offer (auth/sessions only). No AWS or Amplify.
+> Stack: React + Vite + TypeScript, Node.js + Express (single Render free web service), **Microsoft Foundry prompt agent** (`briefready-analyst` on resource `<your-foundry-resource>`, project `<your-foundry-project>`, resource group `<your-resource-group>`, UAE North — Azure for Students), Azure SQL Database free offer (auth/sessions only). No AWS or Amplify.
 
 ## Safety & Isolation Boundary
-- All Azure work targets the separate BriefReady resource group `briefready-rg` (UAE North).
+- All Azure work targets the existing BriefReady Foundry resource **`<your-foundry-resource>`**, project **`<your-foundry-project>`**, in resource group **`<your-resource-group>`** (UAE North). Do **not** create duplicate resources.
 - Never paste keys, passwords, client secrets, or connection strings into chat or commit them to Git.
 
 ## Team Ownership
@@ -13,7 +13,7 @@
 - **Muskan Sharma:** Frontend screens (`src/`), `frameworks/creative-design.json`, `frameworks/marketing.json`
 
 ## Environment Variables (`.env.example` — empty values only)
-- `FOUNDRY_PROJECT_ENDPOINT` — Microsoft Foundry project endpoint for `briefready-rg`
+- `FOUNDRY_PROJECT_ENDPOINT` — Microsoft Foundry project endpoint for `<your-foundry-resource>` / `<your-foundry-project>` (resource group `<your-resource-group>`, UAE North)
 - `FOUNDRY_AGENT_NAME` — `briefready-analyst`
 - `DATABASE_URL` — Azure SQL Database free-offer connection string
 - `SESSION_SECRET` — Secret for session signing/security
