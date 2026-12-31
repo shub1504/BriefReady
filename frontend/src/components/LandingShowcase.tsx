@@ -183,7 +183,10 @@ export function ModesComparison({
 
       <div className="modes-grid">
         <article className="mode-card quick-card">
-          <MiniQuickGraphic />
+          <div className="mode-art-banner">
+            <img src="/art/brief-seal.jpg" alt="" className="mode-3d-sticker" />
+            <MiniQuickGraphic />
+          </div>
           <div className="mode-card-head">
             <h3>Quick Brief</h3>
             <span className="mode-card-tag">No login</span>
@@ -209,7 +212,10 @@ export function ModesComparison({
         </article>
 
         <article className="mode-card pro-card">
-          <MiniProjectsGraphic />
+          <div className="mode-art-banner pro">
+            <img src="/art/form-envelope.jpg" alt="" className="mode-3d-sticker" />
+            <MiniProjectsGraphic />
+          </div>
           <div className="mode-card-head">
             <h3>Projects & Forms</h3>
             <span className="mode-card-tag emerald">Google Sign-In</span>

@@ -58,9 +58,7 @@ export function NotificationsView({
         </div>
       ) : notifications.length === 0 ? (
         <div className="surface-card empty-state">
-          <div className="empty-icon">
-            <Bell size={24} />
-          </div>
+          <img src="/art/form-envelope.jpg" alt="" className="empty-state-sticker" />
           <h2>No notifications yet</h2>
           <p>
             Share a client form from any project’s Questions tab. When your client submits answers, you’ll see what was automatically updated right here.

@@ -46,6 +46,7 @@ import {
 } from "./api.ts";
 import { selectedSources } from "./components/Attachments.tsx";
 import { AuthModal } from "./components/AuthModal.tsx";
+import { BackgroundArt } from "./components/BackgroundArt.tsx";
 import { BriefView } from "./components/BriefView.tsx";
 import { ChecklistAndQuestions } from "./components/ChecklistAndQuestions.tsx";
 import { ClientUpdateModal } from "./components/ClientUpdateModal.tsx";
@@ -976,6 +977,7 @@ function WorkspaceApp() {
       )}
 
       <main className={result?.categories.length ? "wrap reporting" : "wrap"}>
+        {!result?.categories.length && showWorkspace && !creatingProjectMode && <BackgroundArt />}
         {error && (
           <div className="alert error" role="alert">
             {error}

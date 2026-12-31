@@ -3832,6 +3832,254 @@ dialog::backdrop { background: rgba(12, 16, 14, 0.56); backdrop-filter: blur(5px
   }
 }
 
+/* ============================================================================
+   Background 3D Studio Sticker Collage & Die-Cut Badges
+============================================================================ */
+main.wrap > :not(.bg-collage) {
+  position: relative;
+  z-index: 1;
+}
+
+.bg-collage {
+  position: absolute;
+  inset: -12px -120px 0 -120px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  overflow: visible;
+}
+
+.collage-item {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  will-change: transform;
+}
+
+.collage-item img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: contrast(1.04) saturate(1.08);
+  transition: opacity 0.3s, filter 0.3s;
+}
+
+:root[data-theme="dark"] .collage-item img {
+  mix-blend-mode: normal;
+  background: rgba(244, 243, 239, 0.94);
+  border-radius: 26px;
+  padding: 6px;
+  opacity: 0.26;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+}
+
+/* Tactile floating positions peeking cleanly behind margins & corners */
+.item-folder {
+  top: 26px;
+  left: 10px;
+  width: 185px;
+  transform: rotate(-10deg);
+  opacity: 0.88;
+  animation: stickerDriftA 11s ease-in-out infinite;
+}
+
+.item-seal {
+  top: 410px;
+  right: 10px;
+  width: 210px;
+  transform: rotate(8deg);
+  opacity: 0.9;
+  animation: stickerDriftB 13s ease-in-out infinite;
+}
+
+.item-checklist {
+  top: 900px;
+  left: 16px;
+  width: 170px;
+  transform: rotate(9deg);
+  opacity: 0.86;
+  animation: stickerDriftC 12s ease-in-out infinite;
+}
+
+.item-envelope {
+  top: 1260px;
+  right: 18px;
+  width: 195px;
+  transform: rotate(-7deg);
+  opacity: 0.88;
+  animation: stickerDriftA 14s ease-in-out infinite reverse;
+}
+
+@keyframes stickerDriftA {
+  0%, 100% { transform: translateY(0) rotate(-9deg); }
+  50% { transform: translateY(-10px) rotate(-6deg); }
+}
+
+@keyframes stickerDriftB {
+  0%, 100% { transform: translateY(0) rotate(8deg); }
+  50% { transform: translateY(-12px) rotate(5deg); }
+}
+
+@keyframes stickerDriftC {
+  0%, 100% { transform: translateY(0) rotate(9deg); }
+  50% { transform: translateY(-8px) rotate(12deg); }
+}
+
+/* Die-cut vinyl sticker pills paired with the 3D assets */
+.die-sticker {
+  margin-top: -18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #ffffff;
+  color: #121917;
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(18, 25, 23, 0.14), 0 0 0 1px rgba(18, 25, 23, 0.06);
+  white-space: nowrap;
+}
+
+.die-sticker.s-emerald {
+  background: #0f624b;
+  color: #ffffff;
+}
+
+.die-sticker.s-amber {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.die-sticker.s-tilt-neg { transform: rotate(-5deg); }
+.die-sticker.s-tilt-pos { transform: rotate(5deg); }
+
+:root[data-theme="dark"] .die-sticker {
+  opacity: 0.72;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.bg-stamp {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--soft);
+  border: 1px dashed var(--border);
+  box-shadow: var(--shadow-xs);
+}
+
+.stamp-1 {
+  top: 560px;
+  left: 34px;
+  transform: rotate(-7deg);
+}
+
+.stamp-2 {
+  top: 24px;
+  right: 36px;
+  transform: rotate(6deg);
+}
+
+/* Real 3D stickers inside Mode cards & Empty states */
+.mode-art-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--surface-tint);
+  border: 1px solid var(--line);
+}
+
+.mode-art-banner.pro {
+  background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface));
+  border-color: var(--accent-border);
+}
+
+.mode-art-banner .mode-graphic {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.mode-3d-sticker {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  flex-shrink: 0;
+  mix-blend-mode: multiply;
+  filter: contrast(1.04) saturate(1.08);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mode-card:hover .mode-3d-sticker {
+  transform: translateY(-4px) rotate(-4deg) scale(1.05);
+}
+
+:root[data-theme="dark"] .mode-3d-sticker {
+  mix-blend-mode: normal;
+  background: #f4f3ef;
+  border-radius: 16px;
+  padding: 4px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.empty-state-sticker {
+  width: 118px;
+  height: 118px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: contrast(1.04) saturate(1.08);
+}
+
+:root[data-theme="dark"] .empty-state-sticker {
+  mix-blend-mode: normal;
+  background: #f4f3ef;
+  border-radius: 22px;
+  padding: 6px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+}
+
+/* Keep margins airy on laptop widths and uncluttered on mobile */
+@media (max-width: 1420px) {
+  .bg-collage {
+    inset: -10px -40px 0 -40px;
+  }
+  .item-folder { width: 150px; left: -24px; opacity: 0.72; }
+  .item-seal { width: 165px; right: -24px; opacity: 0.74; }
+  .item-checklist { width: 140px; left: -22px; opacity: 0.68; }
+  .item-envelope { width: 155px; right: -22px; opacity: 0.72; }
+  .bg-stamp { display: none; }
+}
+
+@media (max-width: 1180px) {
+  .item-folder,
+  .item-seal,
+  .item-checklist,
+  .item-envelope {
+    opacity: 0.42;
+  }
+}
+
+@media (max-width: 820px) {
+  .bg-collage {
+    display: none;
+  }
+  .mode-art-banner {
+    flex-direction: column;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

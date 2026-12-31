@@ -133,9 +133,7 @@ export function ProjectsView({
         </div>
       ) : projects.length === 0 ? (
         <div className="surface-card empty-state">
-          <div className="empty-icon">
-            <FolderKanban size={26} />
-          </div>
+          <img src="/art/folder.jpg" alt="" className="empty-state-sticker" />
           <h2>No saved projects yet</h2>
           <p>
             Start a new project to save a client request permanently, paste follow-up updates anytime, and send clients an auto-updating questionnaire link.
