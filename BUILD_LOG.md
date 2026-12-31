@@ -213,6 +213,18 @@
 ### Lessons / "Aha" moments
 - Pure regex cannot solve `98765-43210` vs `budget 20000-30000` cleanly — looking at ~30 characters of surrounding context plus round-thousands heuristics catches real-world Indian requests accurately while staying honest about edge cases.
 
+## 2026-12-31 — Aligned `BriefReady agent instructions.txt` with `validateAiOutput` & `technology.json`
+
+### Prompts used
+- Ensure `BriefReady agent instructions.txt` matches the exact JSON accepted by `validateAiOutput` in `server/engine.ts` and the category/field IDs in `frameworks/technology.json` (data not instructions, exact quotes only, JSON only). Add a test verifying the IDs match, run tests, show the full file, and do not start Stage 4.
+
+### What was done (AI-assisted)
+- Tightened `BriefReady agent instructions.txt` so it lists **only** currently accepted category/field IDs (`category: "technology"` and its exact 14 field IDs) and removed the unimplemented Stage 8 draft categories (so the model cannot emit categories that `validateAiOutput` currently rejects).
+- Specified exact `validateAiOutput` contract rules (`categories` non-empty array, `points` objects with `category`, `field`, `status` of `"confirmed"` or `"unclear"` only, `quote` string copied verbatim as whole words, JSON only).
+- Added `test/instructions.test.ts` (3 tests): verifies exact category and ordered field ID match with `frameworks/technology.json`, parses the `EXAMPLE OUTPUT` block and validates it directly with `validateAiOutput`, and checks key extraction/safety rules.
+- Did **not** start Stage 4.
+
+
 
 
 
