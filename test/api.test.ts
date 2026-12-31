@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { createApp } from "../server/index.ts";
 
+// Always force fake AI in automated tests even when a local .env exists.
+process.env.AI_PROVIDER = "fake";
+
 async function withServer(run: (baseUrl: string) => Promise<void>) {
   const app = createApp();
   const server = app.listen(0);

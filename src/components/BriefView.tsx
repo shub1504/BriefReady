@@ -101,34 +101,40 @@ export function BriefView({ brief, edits, onEdit, onSelectQuote }: Props) {
                   />
 
                   {confirmedQuotes.length > 0 && (
-                    <div className="quote-group">
-                      <span className="quote-group-label">Confirmed quote(s):</span>
-                      {confirmedQuotes.map((q, i) => (
-                        <button
-                          key={`${item.fieldKey}-c-${i}`}
-                          type="button"
-                          className="quote-chip quote-chip-confirmed"
-                          onClick={() => onSelectQuote(q)}
-                        >
-                          “{q.text}” <span className="quote-source">· {q.sourceName}</span>
-                        </button>
-                      ))}
+                    <div className="quote-section">
+                      <div className="quote-group-label">Confirmed quote(s):</div>
+                      <ul className="quote-list">
+                        {confirmedQuotes.map((q, i) => (
+                          <li key={`${item.fieldKey}-c-${i}`}>
+                            <button
+                              type="button"
+                              className="quote-chip quote-chip-confirmed"
+                              onClick={() => onSelectQuote(q)}
+                            >
+                              “{q.text}” <span className="quote-source">· {q.sourceName}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   )}
 
                   {unclearQuotes.length > 0 && (
-                    <div className="quote-group">
-                      <span className="quote-group-label">Unclear — To be confirmed:</span>
-                      {unclearQuotes.map((q, i) => (
-                        <button
-                          key={`${item.fieldKey}-u-${i}`}
-                          type="button"
-                          className="quote-chip quote-chip-unclear"
-                          onClick={() => onSelectQuote(q)}
-                        >
-                          “{q.text}” <span className="quote-source">· {q.sourceName}</span>
-                        </button>
-                      ))}
+                    <div className="quote-section">
+                      <div className="quote-group-label">Unclear — To be confirmed:</div>
+                      <ul className="quote-list">
+                        {unclearQuotes.map((q, i) => (
+                          <li key={`${item.fieldKey}-u-${i}`}>
+                            <button
+                              type="button"
+                              className="quote-chip quote-chip-unclear"
+                              onClick={() => onSelectQuote(q)}
+                            >
+                              “{q.text}” <span className="quote-source">· {q.sourceName}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
                   )}
                 </article>

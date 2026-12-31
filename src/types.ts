@@ -72,6 +72,8 @@ export type RejectedQuote = {
   reason: string;
 };
 
+export type AiMode = "fake-sample" | "foundry";
+
 export type AnalysisResult = {
   maskedSources: MaskedSource[];
   warnings: string[];
@@ -82,7 +84,7 @@ export type AnalysisResult = {
   rejectedQuotes: RejectedQuote[];
   updatedFields: string[];
   meta?: {
-    provider: "fake-sample" | "foundry";
+    provider: AiMode;
     isSampleData: boolean;
     estimatedTokens: number;
   };

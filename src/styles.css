@@ -453,17 +453,23 @@ button:disabled {
   background: var(--surface);
 }
 
-.quote-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
+.quote-section {
   margin-top: 0.5rem;
 }
 
 .quote-group-label {
   font-size: 0.78rem;
   color: var(--muted);
+  margin-bottom: 0.25rem;
+}
+
+.quote-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
 }
 
 .quote-chip {

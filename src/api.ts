@@ -1,4 +1,4 @@
-import type { AnalysisResult, FrameworkSummary, SourceInput } from "./types.ts";
+import type { AiMode, AnalysisResult, FrameworkSummary, SourceInput } from "./types.ts";
 
 let csrfToken: string | null = null;
 
@@ -17,13 +17,19 @@ async function parseError(res: Response): Promise<string> {
   return `Request failed (${res.status}). Please try again.`;
 }
 
-export async function fetchFrameworks(): Promise<FrameworkSummary[]> {
+export async function fetchFrameworks(): Promise<{
+  frameworks: FrameworkSummary[];
+  aiMode: AiMode;
+}> {
   const res = await fetch("/api/frameworks", { credentials: "same-origin" });
   if (!res.ok) {
     throw new Error(await parseError(res));
   }
-  const data = (await res.json()) as { frameworks: FrameworkSummary[] };
-  return data.frameworks;
+  const data = (await res.json()) as { frameworks: FrameworkSummary[]; aiMode?: AiMode };
+  return {
+    frameworks: data.frameworks,
+    aiMode: data.aiMode === "foundry" ? "foundry" : "fake-sample",
+  };
 }
 
 export async function analyzeRequest(params: {

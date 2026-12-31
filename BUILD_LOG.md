@@ -224,6 +224,44 @@
 - Added `test/instructions.test.ts` (3 tests): verifies exact category and ordered field ID match with `frameworks/technology.json`, parses the `EXAMPLE OUTPUT` block and validates it directly with `validateAiOutput`, and checks key extraction/safety rules.
 - Did **not** start Stage 4.
 
+## 2026-12-31 — Stage 4: Microsoft Foundry Prompt Agent Integration (`briefready-analyst`)
+
+### Prompts used
+- Model: `gpt-4.1-mini`, deployment `briefready-mini`, Global Standard, planned limit 20K TPM.
+- Agent: `briefready-analyst` in `<your-foundry-resource>` / `<your-foundry-project>` (resource group `<your-resource-group>`, UAE North). Playground test succeeded with valid JSON & exact quotes. Local `.env` and `az login` ready.
+- Commit pending instruction files locally, connect `server/ai.ts` with `DefaultAzureCredential`, `store: false`, no API keys, verify `.env` loading, validate + retry once on invalid JSON, friendly 429 message without immediate retry, hide "Sample data" banner when live, never show raw JSON, show all quotes as a readable list, make one real test call with invented bakery text, run tests/typecheck/build, commit locally (no push), and stop.
+
+### What was done (AI-assisted)
+1. **Committed pending instruction files locally (`2fff68d`)** after confirming `git check-ignore -v .env` matched `.gitignore:4:.env`.
+2. **Installed & pinned exact SDK versions:**
+   - `@azure/ai-projects@2.12.0`
+   - `@azure/identity@4.14.1`
+   - `dotenv@18.0.10`
+   - Added `.env.example` with empty keys only (`FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_AGENT_NAME`, `DATABASE_URL`, `SESSION_SECRET`, `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`).
+3. **Inspected installed `.d.ts` definitions** (`@azure/ai-projects@2.12.0` and `openai`):
+   - Confirmed `getOpenAIClient()` is **synchronous** (returns `OpenAI`, not a Promise).
+   - Confirmed `store?: boolean | null` and `max_output_tokens?: number | null` exist on `responses.create(...)`.
+4. **Added quiet `.env` loading (`server/env.ts`)** imported first in `server/index.ts` (`config({ quiet: true })`). Verified `aiMode=foundry hasEndpoint=true hasAgentName=true` without printing any secret value.
+5. **Implemented real Foundry integration in `server/ai.ts`:**
+   - Uses `AIProjectClient` + `DefaultAzureCredential` (no API keys), `store: false`, `max_output_tokens: 800`, and `body.agent_reference: { name, type: "agent_reference" }`.
+   - Builds concise prompts containing **only** the selected category's field IDs, clearly fencing source text as DATA.
+   - Validates JSON + schema via `validateAiOutput`; retries **once** on invalid JSON/schema; never retries `429` immediately; maps `429`/`401`/`403`/credential errors to friendly non-JSON `AiError` messages without leaking tokens or raw output.
+   - Keeps `runFakeAnalysisAgent` for offline tests and unconfigured local previews (`AI_PROVIDER=fake` forces fake mode in `test/api.test.ts`).
+6. **Updated Express & React UI:**
+   - `GET /api/frameworks` returns `aiMode: "foundry" | "fake-sample"` (zero secrets/endpoints).
+   - `src/App.tsx` displays the **"Sample data (Fake AI)"** banner **only** when fake AI is active, and shows `"Foundry Analyst Connected"` when live.
+   - `src/components/BriefView.tsx` lists all confirmed and unclear quotes as a clean vertical readable list (`ul.quote-list`) with source chips.
+7. **Added `test/ai.test.ts` (7 offline tests):** valid Foundry JSON, 1 retry on invalid JSON, failure after 2 invalid outputs with safe non-JSON message, no immediate retry on `429`, safe `403` mapping without leaking details, dropping unknown field IDs into `rejectedPoints`, and scoped category-only prompt generation.
+8. **Ran ONE real live test call** against `briefready-analyst` (`<your-foundry-resource>` / `<your-foundry-project>`, UAE North) with invented bakery text (`"Call 98765-43210"` included):
+   - First live attempt caught **`400 invalid_payload: The 'agent' property is deprecated. Use 'agent_reference' instead.`** (even though `@azure/ai-projects@2.12.0`'s bundled README still showed `body.agent`!).
+   - Fixed `server/ai.ts` to use `body.agent_reference`, rebuilt, and re-ran → **`STATUS=OK`**, `provider=foundry`, `isSampleData=false`, `estimatedTokens=280`, `maskedCount=1`, `rejectedCount=0`, `securityQuestionPresent=true`, 3 verified fields (`technology:goal`, `technology:features`, `technology:deadline`).
+
+### Problems & "Aha" moments
+- **Huge real-world catch:** `@azure/ai-projects@2.12.0`'s own README showed `body: { agent: { name, type: "agent_reference" } }`, which the live UAE North Foundry API **rejected with `400 invalid_payload`**. Only making the real test call revealed that `body: { agent_reference: { name, type: "agent_reference" } }` is required.
+- Checking the installed `.d.ts` also caught that `getOpenAIClient()` is synchronous (not `async`).
+- Estimated token usage on the invented bakery call was only ~280 tokens, leaving plenty of headroom under the 20K TPM quota.
+
+
 
 
 

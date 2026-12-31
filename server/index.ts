@@ -1,7 +1,9 @@
+import "./env.ts";
 import express from "express";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { getAiMode } from "./ai.ts";
 import { loadFrameworks } from "./frameworks.ts";
 import { createAnalyzeRouter } from "./routes/analyze.ts";
 
@@ -34,6 +36,7 @@ export function createApp() {
   // NOTE: Stage 6 gates /api/frameworks and /api/analyze behind session auth + CSRF.
   app.get("/api/frameworks", (_req, res) => {
     res.json({
+      aiMode: getAiMode(),
       frameworks: frameworks.map((fw) => ({
         category: fw.category,
         label: fw.label ?? fw.category,

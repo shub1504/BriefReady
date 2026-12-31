@@ -3,10 +3,11 @@ import { analyzeRequest, fetchFrameworks } from "./api.ts";
 import { BriefView } from "./components/BriefView.tsx";
 import { ChecklistAndQuestions } from "./components/ChecklistAndQuestions.tsx";
 import { SourcePanel } from "./components/SourcePanel.tsx";
-import type { AnalysisResult, FrameworkSummary, VerifiedQuote } from "./types.ts";
+import type { AiMode, AnalysisResult, FrameworkSummary, VerifiedQuote } from "./types.ts";
 
 export function App() {
   const [frameworks, setFrameworks] = useState<FrameworkSummary[]>([]);
+  const [aiMode, setAiMode] = useState<AiMode>("fake-sample");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [requestText, setRequestText] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -20,9 +21,10 @@ export function App() {
   useEffect(() => {
     let active = true;
     fetchFrameworks()
-      .then((list) => {
+      .then(({ frameworks: list, aiMode: mode }) => {
         if (!active) return;
         setFrameworks(list);
+        setAiMode(mode);
         if (list.length > 0 && list[0]) {
           setSelectedCategories([list[0].category]);
         }
@@ -81,6 +83,8 @@ export function App() {
     setActiveQuote({ text: quote.text, sourceId: quote.sourceId });
   }
 
+  const showSampleBanner = result ? Boolean(result.meta?.isSampleData) : aiMode === "fake-sample";
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -94,15 +98,19 @@ export function App() {
           </p>
         </div>
         <div className="badge-row">
-          <span className="badge badge-edited">Stage 3 · Sample AI Preview</span>
+          <span className={`badge ${showSampleBanner ? "badge-edited" : "badge-confirmed"}`}>
+            {showSampleBanner ? "Sample AI Preview" : "Foundry Analyst Connected"}
+          </span>
         </div>
       </header>
 
-      <div className="sample-banner" role="status">
-        <strong>Sample data (Fake AI):</strong> This Stage 3 preview uses a local fake analyzer —
-        no Azure Foundry call is made yet. Quotes shown are checked strictly against the masked
-        source text.
-      </div>
+      {showSampleBanner && (
+        <div className="sample-banner" role="status">
+          <strong>Sample data (Fake AI):</strong> Results on this screen use a local fake analyzer —
+          no Microsoft Foundry call was made. Quotes shown are checked strictly against the masked
+          source text.
+        </div>
+      )}
 
       {error && (
         <div className="alert alert-error" role="alert">

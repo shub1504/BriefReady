@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { runAnalysisAgent } from "../ai.ts";
+import { AiError, runAnalysisAgent } from "../ai.ts";
 import { analyzeSources, validateAiOutput } from "../engine.ts";
 import { maskSources } from "../privacy.ts";
 import type { Framework, SourceInput } from "../types.ts";
@@ -119,14 +119,21 @@ export function createAnalyzeRouter(frameworks: Framework[]) {
         aiOutput: validation.data,
         frameworks,
         selectedCategories: requestedCategories,
-        preRejectedPoints: validation.rejectedPoints,
+        preRejectedPoints: [...agentResult.rejectedPoints, ...validation.rejectedPoints],
       });
 
       res.json({
         ...analysis,
         meta: agentResult.meta,
       });
-    } catch {
+    } catch (err) {
+      if (err instanceof AiError) {
+        res.status(err.status).json({
+          error: err.message,
+          code: err.code,
+        });
+        return;
+      }
       // Never log source/reply/file contents.
       res.status(500).json({
         error: "Something went wrong while analyzing your request. Please try again.",
