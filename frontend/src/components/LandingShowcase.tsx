@@ -14,7 +14,6 @@ import {
 } from "lucide-react";
 import {
   CategoryIllustration,
-  HeroFlowGraphic,
   MiniProjectsGraphic,
   MiniQuickGraphic,
   useReveal,
@@ -36,10 +35,6 @@ const categoryTone: Record<string, string> = {
   "media-production": "media",
   "writing-content": "writing",
 };
-
-export function HeroPreviewCard() {
-  return <HeroFlowGraphic />;
-}
 
 /**
  * Compact visual playbook explorer powered by the live loaded frameworks.

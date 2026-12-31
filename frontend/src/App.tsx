@@ -22,7 +22,7 @@ import {
   Pencil,
   Plus,
   ShieldCheck,
-  Sparkles,
+  PenLine,
   Sun,
   UserRound,
   X,
@@ -55,7 +55,6 @@ import { FormBuilder } from "./components/FormBuilder.tsx";
 import { ReadinessRing } from "./components/Graphics.tsx";
 import {
   CategoryWorkflowShowcase,
-  HeroPreviewCard,
   ModesComparison,
 } from "./components/LandingShowcase.tsx";
 import { NotificationsView } from "./components/NotificationsView.tsx";
@@ -825,7 +824,7 @@ function WorkspaceApp() {
                 className={section === "quick" && !activeProject && !creatingProjectMode ? "nav-pill active" : "nav-pill"}
                 onClick={() => navigateSection("quick")}
               >
-                <Sparkles size={15} />
+                <PenLine size={15} />
                 <span>Quick Brief</span>
               </button>
               <button
@@ -977,7 +976,6 @@ function WorkspaceApp() {
       )}
 
       <main className={result?.categories.length ? "wrap reporting" : "wrap"}>
-        {!result?.categories.length && showWorkspace && !creatingProjectMode && <BackgroundArt />}
         {error && (
           <div className="alert error" role="alert">
             {error}
@@ -1052,19 +1050,19 @@ function WorkspaceApp() {
                       <span className="hero-accent">Clear briefs out.</span>
                     </h1>
                     <p className="hero-lead">
-                      Drop a chat or folder. Export a brief free—or save it as a Project with a live client form.
+                      Paste a message or drop in a folder. Export a free brief, or save the project and send your client a form.
                     </p>
                     <div className="hero-cta-row">
                       <button
                         type="button"
-                        className="btn-primary btn-lg btn-shimmer"
+                        className="btn-primary btn-lg"
                         onClick={() => {
                           const el = document.getElementById("brief-composer");
                           el?.scrollIntoView({ behavior: "smooth", block: "start" });
                           setTimeout(() => document.getElementById("request-input")?.focus({ preventScroll: true }), 350);
                         }}
                       >
-                        <Sparkles size={16} />
+                        <Plus size={17} />
                         <span>New Quick Brief</span>
                       </button>
                       <button
@@ -1086,7 +1084,7 @@ function WorkspaceApp() {
                     </div>
                   </div>
                   <div className="hero-visual">
-                    <HeroPreviewCard />
+                    <BackgroundArt />
                   </div>
                 </div>
               </section>

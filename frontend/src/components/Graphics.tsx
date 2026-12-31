@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, Check, FileText, FolderKanban, Link2, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { Bell, FolderKanban, Link2, Zap } from "lucide-react";
 
 /**
  * Scroll-reveal hook using IntersectionObserver with reduced-motion fallback.
@@ -35,7 +35,7 @@ export function useReveal<T extends HTMLElement>() {
 }
 
 /**
- * Reusable animated circular SVG progress ring (hero visual, overview header, project cards).
+ * Reusable animated circular SVG progress ring (overview header, project cards).
  */
 export function ReadinessRing({
   percent,
@@ -90,135 +90,6 @@ export function ReadinessRing({
       <div className="ring-center mono">
         <strong>{clamped}%</strong>
         {label && <span>{label}</span>}
-      </div>
-    </div>
-  );
-}
-
-/**
- * Animated custom hero transformation visual:
- * Raw client message -> BriefReady engine pulse -> Structured Brief + Live Form Notification.
- */
-export function HeroFlowGraphic() {
-  return (
-    <div className="hero-flow" aria-label="Visual flow from client message to auto-updated brief">
-      {/* Decorative soft ambient halo */}
-      <div className="flow-aura" aria-hidden="true" />
-
-      {/* Connecting animated SVG signal paths */}
-      <svg
-        className="flow-connectors"
-        viewBox="0 0 460 360"
-        fill="none"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          id="path-in"
-          d="M 105 72 C 165 72, 185 112, 230 112"
-          stroke="var(--accent-border)"
-          strokeWidth="2"
-          strokeDasharray="5 5"
-          className="dash-flow"
-        />
-        <path
-          id="path-out"
-          d="M 230 112 C 280 112, 285 182, 230 198"
-          stroke="var(--accent-border)"
-          strokeWidth="2"
-          strokeDasharray="5 5"
-          className="dash-flow delay"
-        />
-        <circle r="4" fill="var(--accent)">
-          <animateMotion dur="2.6s" repeatCount="indefinite" path="M 105 72 C 165 72, 185 112, 230 112" />
-        </circle>
-        <circle r="4" fill="var(--accent)">
-          <animateMotion
-            dur="2.8s"
-            begin="0.8s"
-            repeatCount="indefinite"
-            path="M 230 112 C 280 112, 285 182, 230 198"
-          />
-        </circle>
-      </svg>
-
-      {/* Top row: Input Card + Pulsing Engine Hub */}
-      <div className="flow-top-row">
-        <div className="flow-node-input float-slow">
-          <div className="fn-head">
-            <span className="fn-icon neutral">
-              <FileText size={13} />
-            </span>
-            <span className="mono">CLIENT INPUT</span>
-          </div>
-          <div className="fn-lines" aria-hidden="true">
-            <span className="fl w-90" />
-            <span className="fl w-68 accent" />
-            <span className="fl-mask">
-              <ShieldCheck size={10} />
-              <span className="mono">••• masked</span>
-            </span>
-          </div>
-          <div className="fn-chips mono">
-            <span>PDF</span>
-            <span>EMAIL</span>
-            <span>CHAT</span>
-          </div>
-        </div>
-
-        <div className="flow-engine-hub">
-          <div className="pulse-ring r1" aria-hidden="true" />
-          <div className="pulse-ring r2" aria-hidden="true" />
-          <div className="engine-core">
-            <Sparkles size={20} />
-          </div>
-          <span className="mono engine-label">BRIEFREADY</span>
-        </div>
-      </div>
-
-      {/* Main Output Brief Card */}
-      <div className="flow-brief-card float-gentle">
-        <div className="fbc-head">
-          <div>
-            <span className="fbc-tag mono">TECHNOLOGY</span>
-            <strong>Booking Web App</strong>
-          </div>
-          <ReadinessRing percent={78} size={58} stroke={5} />
-        </div>
-
-        <div className="fbc-rows">
-          <div className="fbc-row anim-row r1">
-            <span className="fbc-check ok">
-              <Check size={11} />
-            </span>
-            <span className="fbc-label">Features</span>
-            <span className="fbc-bar ok" style={{ width: "62%" }} />
-            <span className="fbc-badge ok mono">OK</span>
-          </div>
-          <div className="fbc-row anim-row r2">
-            <span className="fbc-check warn" />
-            <span className="fbc-label">Deadline</span>
-            <span className="fbc-bar warn" style={{ width: "44%" }} />
-            <span className="fbc-badge warn mono">P2</span>
-          </div>
-          <div className="fbc-row anim-row r3">
-            <span className="fbc-check err" />
-            <span className="fbc-label">Security</span>
-            <span className="fbc-bar err" style={{ width: "36%" }} />
-            <span className="fbc-badge err mono">P1</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom Live Form Sync Pill */}
-      <div className="flow-sync-pill float-bob">
-        <span className="sync-ico">
-          <Bell size={13} />
-        </span>
-        <span className="sync-text">
-          <strong>Form reply</strong> · Brief auto-updated
-        </span>
-        <span className="sync-dot" aria-hidden="true" />
       </div>
     </div>
   );

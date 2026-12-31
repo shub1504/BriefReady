@@ -8,12 +8,12 @@ import {
   CodeXml,
   Film,
   Megaphone,
-  MessageSquareText,
+  FilePenLine,
   Palette,
   PenLine,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
+  ScanSearch,
   Tag,
   X,
   type LucideIcon,
@@ -188,14 +188,14 @@ function CategoryPicker({
         aria-expanded={!!draft}
         onClick={() => setDraft(draft ? null : selected)}
       >
-        {selected.length ? <Tag size={15} /> : <Sparkles size={15} />}
+        {selected.length ? <Tag size={15} /> : <ScanSearch size={15} />}
         <span>{label}</span>
         <ChevronDown size={15} />
       </button>
       {draft && (
         <div role="group" aria-label="Project categories" className="picker-list">
           <button type="button" aria-pressed={!draft.length} onClick={() => setDraft([])}>
-            <Sparkles size={15} />
+            <ScanSearch size={15} />
             <span>Auto-detect</span>
             {!draft.length && <Check size={15} />}
           </button>
@@ -278,7 +278,7 @@ export function SourcePanel({
         <div className="composer-chrome">
           <div className="composer-title-wrap">
             <span className="composer-icon-box">
-              <MessageSquareText size={16} />
+              <FilePenLine size={16} />
             </span>
             <h2 id="source-heading">New brief</h2>
           </div>
@@ -375,7 +375,7 @@ export function SourcePanel({
           </div>
           <button
             type="button"
-            className="btn-primary btn-analyze btn-shimmer"
+            className="btn-primary btn-analyze"
             onClick={onAnalyze}
             aria-keyshortcuts="Control+Enter Meta+Enter"
             disabled={!canAnalyze || loading || overLimit}
