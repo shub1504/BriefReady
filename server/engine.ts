@@ -78,8 +78,8 @@ export function validateAiOutput(raw: unknown, frameworks: Framework[]): AiValid
 
   const fwMap = new Map(frameworks.map((fw) => [fw.category, fw]));
 
-  if (!Array.isArray(raw.categories) || raw.categories.length === 0) {
-    return { ok: false, error: "AI output must include a non-empty 'categories' array." };
+  if (!Array.isArray(raw.categories)) {
+    return { ok: false, error: "AI output must include a 'categories' array." };
   }
 
   const categories: string[] = [];
@@ -178,6 +178,19 @@ export function analyzeSources(params: {
     selectedCategories && selectedCategories.length > 0 ? selectedCategories : aiOutput.categories;
   const categories = [...new Set(rawActive.filter((c) => fwMap.has(c)))];
   const activeSet = new Set(categories);
+
+  if (categories.length === 0) {
+    return {
+      maskedSources,
+      warnings,
+      categories: [],
+      brief: [],
+      checklist: [],
+      questions: [],
+      rejectedQuotes: [...preRejectedPoints],
+      updatedFields: [],
+    };
+  }
 
   const rejectedQuotes: RejectedQuote[] = [...preRejectedPoints];
 

@@ -1,0 +1,52 @@
+{
+  "category": "media-production",
+  "label": "Media & Production",
+  "fields": [
+    { "id": "deadline", "stage": "Requirements", "label": "Deadline", "priority": 1, "question": "By what date do you need the finished media?" },
+    { "id": "count", "stage": "Requirements", "label": "Count", "priority": 1, "question": "How many videos or pieces do you need?" },
+    {
+      "id": "location",
+      "stage": "Footage",
+      "label": "Location",
+      "priority": 1,
+      "question": "Where will filming take place?",
+      "condition": { "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b" }
+    },
+    {
+      "id": "shoot_dates",
+      "stage": "Footage",
+      "label": "Shoot dates",
+      "priority": 1,
+      "question": "What are the filming or shoot dates?",
+      "condition": { "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b" }
+    },
+    {
+      "id": "crew",
+      "stage": "Footage",
+      "label": "Crew",
+      "priority": 2,
+      "question": "What crew or equipment is needed for filming?",
+      "condition": { "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b" }
+    },
+    { "id": "footage", "stage": "Footage", "label": "Footage provider", "priority": 1, "question": "Who will provide the raw footage?" },
+    { "id": "duration", "stage": "Edit", "label": "Duration", "priority": 1, "question": "What should the target length of each video be?" },
+    {
+      "id": "subtitle_language",
+      "stage": "Subtitles",
+      "label": "Subtitle language",
+      "priority": 2,
+      "question": "Which language should the subtitles be in?",
+      "condition": { "pattern": "\\b(subtitles?|captions?)\\b" }
+    },
+    {
+      "id": "subtitle_format",
+      "stage": "Subtitles",
+      "label": "On-screen text or file",
+      "priority": 2,
+      "question": "Should subtitles be burned into the video or delivered as a separate file (such as SRT)?",
+      "condition": { "pattern": "\\b(subtitles?|captions?)\\b" }
+    },
+    { "id": "approval", "stage": "Review", "label": "Approval criteria", "priority": 1, "question": "What must be right for you to approve the final edit?" },
+    { "id": "platform", "stage": "Delivery", "label": "Platform", "priority": 1, "question": "Which platform or aspect ratio is this video for?" }
+  ]
+}

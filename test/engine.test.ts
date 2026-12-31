@@ -113,8 +113,10 @@ test("validateAiOutput validates shape, status, categories and rejects unknown f
   // Invalid top-level
   assert.equal(validateAiOutput(null, [tech]).ok, false);
   assert.equal(validateAiOutput("{}", [tech]).ok, false);
-  assert.equal(validateAiOutput({ categories: [], points: [] }, [tech]).ok, false);
+  assert.equal(validateAiOutput({ categories: "technology", points: [] }, [tech]).ok, false);
   assert.equal(validateAiOutput({ categories: ["unknown"], points: [] }, [tech]).ok, false);
+  // Empty categories is valid when a message is unrelated to all five categories
+  assert.equal(validateAiOutput({ categories: [], points: [] }, [tech]).ok, true);
   assert.equal(
     validateAiOutput(
       {

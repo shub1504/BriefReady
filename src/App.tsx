@@ -25,9 +25,6 @@ export function App() {
         if (!active) return;
         setFrameworks(list);
         setAiMode(mode);
-        if (list.length > 0 && list[0]) {
-          setSelectedCategories([list[0].category]);
-        }
       })
       .catch(() => {
         if (!active) return;
@@ -44,9 +41,10 @@ export function App() {
     setError(null);
     setActiveQuote(null);
     try {
+      const requested = categoriesOverride ?? selectedCategories;
       const data = await analyzeRequest({
         sources: [{ id: "pasted-1", name: "Pasted text", text: requestText }],
-        categories: categoriesOverride ?? selectedCategories,
+        categories: requested.length > 0 ? requested : undefined,
       });
       setResult(data);
       setSelectedCategories(data.categories);
@@ -62,15 +60,15 @@ export function App() {
     const next = exists
       ? selectedCategories.filter((c) => c !== category)
       : [...selectedCategories, category];
-    if (next.length === 0) return;
     setSelectedCategories(next);
-    if (result && requestText.trim().length > 0) {
+    if (result && requestText.trim().length > 0 && next.length > 0) {
       void runAnalysis(next);
     }
   }
 
   function handleClear() {
     setRequestText("");
+    setSelectedCategories([]);
     setResult(null);
     setError(null);
     setActiveQuote(null);
@@ -78,6 +76,8 @@ export function App() {
     setCheckedItems({});
     setQuestionEdits({});
   }
+
+  const categoryLabels = Object.fromEntries(frameworks.map((fw) => [fw.category, fw.label]));
 
   function handleSelectQuote(quote: VerifiedQuote) {
     setActiveQuote({ text: quote.text, sourceId: quote.sourceId });
@@ -135,7 +135,11 @@ export function App() {
           <section className="panel" aria-labelledby="categories-heading">
             <div className="panel-header">
               <h2 id="categories-heading">Categories</h2>
-              <span className="muted-label">Changing categories re-runs analysis</span>
+              <span className="muted-label">
+                {selectedCategories.length === 0
+                  ? "Auto-detect on Analyze (or pick chips)"
+                  : "Changing categories re-runs analysis"}
+              </span>
             </div>
             <div className="category-row">
               {frameworks.map((fw) => {
@@ -152,9 +156,6 @@ export function App() {
                   </button>
                 );
               })}
-              <span className="muted-label">
-                (Other 4 categories arrive in Stage 8.)
-              </span>
             </div>
           </section>
 
@@ -174,10 +175,22 @@ export function App() {
             </section>
           )}
 
-          {!loading && result && (
+          {!loading && result && result.categories.length === 0 && (
+            <section className="panel" aria-live="polite">
+              <h2>No project category detected</h2>
+              <p className="empty-state">
+                This message does not look like a client project request in any of our five
+                categories. If you still want to review it, select one or more category chips above
+                and click <strong>Analyze Request</strong>.
+              </p>
+            </section>
+          )}
+
+          {!loading && result && result.categories.length > 0 && (
             <>
               <BriefView
                 brief={result.brief}
+                categoryLabels={categoryLabels}
                 edits={briefEdits}
                 onEdit={(key, value) => setBriefEdits((prev) => ({ ...prev, [key]: value }))}
                 onSelectQuote={handleSelectQuote}

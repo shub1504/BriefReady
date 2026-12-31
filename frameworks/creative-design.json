@@ -1,0 +1,17 @@
+{
+  "category": "creative-design",
+  "label": "Creative & Design",
+  "fields": [
+    { "id": "brand", "stage": "Communication", "label": "Brand name and tagline", "priority": 1, "question": "What is the brand name and tagline?" },
+    { "id": "deliverables", "stage": "Requirements", "label": "Deliverable items", "priority": 1, "question": "Which design items do you need?" },
+    { "id": "sizes", "stage": "Requirements", "label": "Sizes and materials", "priority": 1, "question": "What sizes, dimensions, or print materials are needed?" },
+    { "id": "deadline", "stage": "Requirements", "label": "Deadline", "priority": 2, "question": "By what date do you need the final designs?" },
+    { "id": "budget", "stage": "Requirements", "label": "Budget", "priority": 2, "question": "What is your budget?" },
+    { "id": "style", "stage": "Concept and moodboard", "label": "Style and references", "priority": 3, "question": "Do you have a style direction or reference examples?" },
+    { "id": "colours", "stage": "Concept and moodboard", "label": "Colours", "priority": 3, "question": "Which colours or brand palette should be used?" },
+    { "id": "concepts", "stage": "Design", "label": "Number of concepts", "priority": 2, "question": "How many initial concepts would you like to review?" },
+    { "id": "revisions", "stage": "Feedback and revisions", "label": "Revision rounds", "priority": 2, "question": "How many revision rounds should be included?" },
+    { "id": "formats", "stage": "Final handoff", "label": "File formats", "priority": 2, "question": "Which file formats do you need at handoff (for example PNG, SVG, PDF, print-ready)?" },
+    { "id": "done", "stage": "Final handoff", "label": "Definition of done", "priority": 1, "question": "What must be approved for you to call the design work complete?" }
+  ]
+}

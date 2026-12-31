@@ -3,6 +3,7 @@ import type { BriefItem, VerifiedQuote } from "../types.ts";
 
 type Props = {
   brief: BriefItem[];
+  categoryLabels: Record<string, string>;
   edits: Record<string, string>;
   onEdit: (fieldKey: string, value: string) => void;
   onSelectQuote: (quote: VerifiedQuote) => void;
@@ -10,21 +11,29 @@ type Props = {
 
 const STATUS_LABELS: Record<BriefItem["status"], string> = {
   confirmed: "Confirmed",
-  unclear: "Unclear — To be confirmed",
-  missing: "Missing — To be confirmed",
+  unclear: "Unclear",
+  missing: "Missing",
 };
 
-function formatBriefText(brief: BriefItem[], edits: Record<string, string>): string {
-  const byStage = new Map<string, BriefItem[]>();
+function formatBriefText(
+  brief: BriefItem[],
+  categoryLabels: Record<string, string>,
+  edits: Record<string, string>,
+): string {
+  const byGroup = new Map<string, BriefItem[]>();
+  const multiCat = new Set(brief.map((b) => b.category)).size > 1;
   for (const item of brief) {
-    const list = byStage.get(item.stage) ?? [];
+    const groupTitle = multiCat
+      ? `${categoryLabels[item.category] ?? item.category} — ${item.stage}`
+      : item.stage;
+    const list = byGroup.get(groupTitle) ?? [];
     list.push(item);
-    byStage.set(item.stage, list);
+    byGroup.set(groupTitle, list);
   }
 
   const lines: string[] = ["BriefReady Draft Brief", ""];
-  for (const [stage, items] of byStage.entries()) {
-    lines.push(`## ${stage}`);
+  for (const [groupTitle, items] of byGroup.entries()) {
+    lines.push(`## ${groupTitle}`);
     for (const item of items) {
       const val = edits[item.fieldKey] ?? item.displayValue;
       const editedTag = edits[item.fieldKey] !== undefined ? " [Edited]" : "";
@@ -35,22 +44,26 @@ function formatBriefText(brief: BriefItem[], edits: Record<string, string>): str
   return lines.join("\n").trim();
 }
 
-export function BriefView({ brief, edits, onEdit, onSelectQuote }: Props) {
+export function BriefView({ brief, categoryLabels, edits, onEdit, onSelectQuote }: Props) {
   const [copied, setCopied] = useState(false);
 
+  const multiCat = new Set(brief.map((b) => b.category)).size > 1;
   const stageOrder: string[] = [];
   const grouped = new Map<string, BriefItem[]>();
   for (const item of brief) {
-    if (!grouped.has(item.stage)) {
-      stageOrder.push(item.stage);
-      grouped.set(item.stage, []);
+    const groupTitle = multiCat
+      ? `${categoryLabels[item.category] ?? item.category} — ${item.stage}`
+      : item.stage;
+    if (!grouped.has(groupTitle)) {
+      stageOrder.push(groupTitle);
+      grouped.set(groupTitle, []);
     }
-    grouped.get(item.stage)!.push(item);
+    grouped.get(groupTitle)!.push(item);
   }
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(formatBriefText(brief, edits));
+      await navigator.clipboard.writeText(formatBriefText(brief, categoryLabels, edits));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -121,7 +134,7 @@ export function BriefView({ brief, edits, onEdit, onSelectQuote }: Props) {
 
                   {unclearQuotes.length > 0 && (
                     <div className="quote-section">
-                      <div className="quote-group-label">Unclear — To be confirmed:</div>
+                      <div className="quote-group-label">Unclear quote(s):</div>
                       <ul className="quote-list">
                         {unclearQuotes.map((q, i) => (
                           <li key={`${item.fieldKey}-u-${i}`}>

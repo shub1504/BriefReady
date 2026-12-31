@@ -261,6 +261,45 @@
 - Checking the installed `.d.ts` also caught that `getOpenAIClient()` is synchronous (not `async`).
 - Estimated token usage on the invented bakery call was only ~280 tokens, leaving plenty of headroom under the 20K TPM quota.
 
+## 2026-12-31 — Stage 8 (Moved Before Stage 5): All 5 Category Frameworks, Auto-Detection, Generic AI, Single "To be confirmed"
+
+### Prompts used
+- Do Stage 8 before Stage 5: create the 4 missing framework JSON files from the original specification (no invented fields), remove any bakery-specific logic/rules, let the agent detect 1+ categories and show editable chips, update server/UI/instructions/tests for all 5 categories, keep token use low and measure request size, quote ONLY the users/audience noun for Target users, show `"To be confirmed"` only once per field, test 6 invented requests (video editing, blog writing, logo design, marketing campaign, mixed request, unrelated message), run tests/typecheck/build, commit locally (no push), show full instructions file, and stop.
+
+### What was done (AI-assisted)
+1. **Created the 4 missing framework JSON files** (all priorities outside Technology are proposed defaults for Aryan & Muskan to review):
+   - `frameworks/creative-design.json` (11 fields, 6 stages)
+   - `frameworks/marketing.json` (11 fields, 6 stages)
+   - `frameworks/media-production.json` (11 fields across Requirements, Footage, Edit, Subtitles, Review, Delivery — conditional subtitle & filming fields)
+   - `frameworks/writing-content.json` (10 fields across Requirements, Research, Outline, Draft, Revisions, Delivery — conditional SEO & publishing fields)
+2. **Removed bakery-specific logic from `server/`** (verified with a new automated test scanning every `.ts` file under `server/` for `/bakery/i`):
+   - Replaced the fake AI in `server/ai.ts` with a domain-agnostic multi-category detector + extractor covering all 5 categories, returning `categories: []` for unrelated messages and quoting only user/audience nouns (`customers`, `students`, etc.).
+   - Updated `detectCategoriesGeneric` so phrases like `"blog posts ... for our website"` do not falsely trigger `technology`.
+   - Used `matchAll` for confirmed `technology:features` so multiple features in one request are all preserved.
+3. **Allowed empty `categories: []` for unrelated messages:**
+   - Updated `validateAiOutput` and `analyzeSources` in `server/engine.ts` + `server/routes/analyze.ts`.
+   - Updated `src/App.tsx` to start in **auto-detect mode** (no category pre-selected), show detected categories as editable chips, group multi-category stages with category labels (`BriefView.tsx`), and render a friendly empty-category message for unrelated inputs.
+4. **Fixed `"To be confirmed"` duplication:**
+   - Status badges now read `Confirmed` / `Unclear` / `Missing` and the unclear quote label reads `Unclear quote(s):`, so **`"To be confirmed"` appears exactly once** per unclear or missing brief card (in the field value itself).
+5. **Updated `BriefReady agent instructions.txt`** with all 5 categories, exact field IDs, multi-category & unrelated-message rules, and `"quote ONLY the words naming the users or audience"`.
+6. **Measured prompt/token size (`estimateTokens` ≈ chars/4):**
+   - `BriefReady agent instructions.txt`: 4,772 chars (~1,193 est. tokens)
+   - All-5-category auto-detect user prompt: 1,173 chars (~294 est. tokens)
+   - Single-category (`technology`) user prompt: 618 chars (~155 est. tokens)
+   - Plenty of headroom under 20K TPM.
+7. **Tests added & updated:**
+   - Added `test/frameworks.test.ts` (9 tests: all 5 load, zero bakery logic in `server/`, video editing + conditional subtitles, blog writing + conditional SEO, logo design, marketing campaign + audience noun, mixed multi-category with no `deadline` collision, unrelated message returning `[]`, compact prompt size check).
+   - Updated `test/instructions.test.ts` to dynamically verify **all 5** `frameworks/*.json` files match `BriefReady agent instructions.txt`.
+   - Updated `test/engine.test.ts` so `{ categories: [], points: [] }` is valid while non-array `categories` fails.
+8. **Updated `src/components/SourcePanel.tsx`** example buttons to cover all 5 categories (Web app, Logo & packaging, Marketing campaign, Video editing, SEO blog posts).
+9. **Verification:** `npm.cmd test` → **37 passed, 0 failed**; `tsc --noEmit` → **0 errors**; `npm.cmd run build` → **0 errors**.
+
+### Problems & notes
+- Caught that `"blog posts ... for our website"` would have falsely triggered `technology` in the generic fake AI detector; tightened the detector to look for build/create verbs before bare `"website"`.
+- **Important reminder for Shubhangi:** Paste the updated 5-category `BriefReady agent instructions.txt` into `briefready-analyst` in the Foundry portal (`<your-foundry-resource>` / `<your-foundry-project>`) before running live multi-category requests!
+- Note: live multi-category Foundry call was **not** run here because the portal agent still holds the 1-category instructions until Shubhangi pastes the updated file.
+
+
 
 
 

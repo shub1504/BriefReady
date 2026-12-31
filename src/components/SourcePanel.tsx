@@ -5,14 +5,29 @@ export const MAX_CHARS = 10_000;
 
 export const EXAMPLE_REQUESTS = [
   {
-    id: "bakery",
-    label: "Bakery system example",
-    text: "I want to build a bakery system for my bakery where users can see menu order from it delivery allowed as well as delievery tracking within i want to build it within 3 weeks",
+    id: "tech",
+    label: "Web app",
+    text: "I need a booking system where customers can book appointments and pay online within 3 weeks.",
   },
   {
-    id: "brochure",
-    label: "Simple brochure ('in order to')",
-    text: "We want a simple brochure website in order to showcase our bakery portfolio. Budget 20000-30000, launch by 2026-12-31. Call +91 98765 43210 or email owner@freshbake.in.",
+    id: "design",
+    label: "Logo & packaging",
+    text: "I need a logo and packaging design for our new store. It should look modern and use warm colours before opening next month.",
+  },
+  {
+    id: "marketing",
+    label: "Marketing campaign",
+    text: "I want to promote our online course on social media to get more leads for students. Keep the budget low.",
+  },
+  {
+    id: "media",
+    label: "Video editing",
+    text: "Edit three short Instagram reels with subtitles. We'll send the footage.",
+  },
+  {
+    id: "writing",
+    label: "SEO blog posts",
+    text: "Write five SEO-friendly blog posts about AI for our website. We need them ASAP.",
   },
 ];
 

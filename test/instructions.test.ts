@@ -1,16 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { loadFrameworks } from "../server/frameworks.ts";
 import { validateAiOutput } from "../server/engine.ts";
-import type { Framework } from "../server/types.ts";
 
 const instructions = readFileSync(
   new URL("../BriefReady agent instructions.txt", import.meta.url),
   "utf8",
 );
-const tech: Framework = JSON.parse(
-  readFileSync(new URL("../frameworks/technology.json", import.meta.url), "utf8"),
-);
+const allFrameworks = loadFrameworks();
 
 function parseAllowedCategories(text: string): Map<string, string[]> {
   const result = new Map<string, string[]>();
@@ -40,25 +38,36 @@ function parseAllowedCategories(text: string): Map<string, string[]> {
   return result;
 }
 
-test("BriefReady agent instructions.txt category and field IDs match frameworks/technology.json", () => {
+test("BriefReady agent instructions.txt matches ALL loaded framework JSON category and field IDs", () => {
   const parsed = parseAllowedCategories(instructions);
-  assert.deepEqual([...parsed.keys()], [tech.category]);
+  const expectedCategories = allFrameworks.map((fw) => fw.category).sort();
+  assert.deepEqual([...parsed.keys()].sort(), expectedCategories);
 
-  const instructionFieldIds = parsed.get(tech.category)!;
-  const frameworkFieldIds = tech.fields.map((f) => f.id);
-  assert.deepEqual(instructionFieldIds, frameworkFieldIds);
+  for (const fw of allFrameworks) {
+    const instructionIds = parsed.get(fw.category)!;
+    const frameworkIds = fw.fields.map((f) => f.id);
+    assert.deepEqual(
+      instructionIds,
+      frameworkIds,
+      `Field IDs mismatch for category "${fw.category}"`,
+    );
+  }
 });
 
-test("example JSON in BriefReady agent instructions.txt passes validateAiOutput", () => {
+test("example JSON and unrelated example in instructions pass validateAiOutput", () => {
   const blockMatch = /EXAMPLE OUTPUT\s*\r?\n(\{[\s\S]*?\n\})/.exec(instructions);
   assert.ok(blockMatch, "Could not find EXAMPLE OUTPUT JSON object in instructions file");
 
   const parsedJson = JSON.parse(blockMatch[1]!);
-  const validation = validateAiOutput(parsedJson, [tech]);
+  const validation = validateAiOutput(parsedJson, allFrameworks);
   assert.equal(validation.ok, true);
   if (validation.ok) {
     assert.equal(validation.rejectedPoints.length, 0);
   }
+
+  // Unrelated message JSON must also be valid
+  const unrelatedValidation = validateAiOutput({ categories: [], points: [] }, allFrameworks);
+  assert.equal(unrelatedValidation.ok, true);
 });
 
 test("BriefReady agent instructions.txt contains non-negotiable extraction rules", () => {
@@ -68,4 +77,5 @@ test("BriefReady agent instructions.txt contains non-negotiable extraction rules
   assert.match(instructions, /"confirmed"/);
   assert.match(instructions, /"unclear"/);
   assert.match(instructions, /never output "missing"/i);
+  assert.match(instructions, /quote ONLY the words naming the users or audience/i);
 });

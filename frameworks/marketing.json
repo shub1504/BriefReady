@@ -1,0 +1,17 @@
+{
+  "category": "marketing",
+  "label": "Marketing",
+  "fields": [
+    { "id": "product", "stage": "Communication", "label": "Product or business promoted", "priority": 1, "question": "Which product, service, or business is being promoted?" },
+    { "id": "target", "stage": "Goals and audience", "label": "Success target", "priority": 1, "question": "What measurable result would make this campaign successful?" },
+    { "id": "audience", "stage": "Goals and audience", "label": "Audience and location", "priority": 1, "question": "Who is the target audience, and in which location?" },
+    { "id": "platforms", "stage": "Strategy and channels", "label": "Platforms", "priority": 1, "question": "Which platforms or channels should the campaign run on?" },
+    { "id": "budget", "stage": "Strategy and channels", "label": "Budget and ad spend", "priority": 1, "question": "What is the total budget and ad spend?" },
+    { "id": "paid_or_organic", "stage": "Strategy and channels", "label": "Paid or organic", "priority": 2, "question": "Should this be paid ads, organic content, or both?" },
+    { "id": "content", "stage": "Content creation", "label": "Content and offers provider", "priority": 2, "question": "Who will provide the copy, visuals, and offers?" },
+    { "id": "dates", "stage": "Campaign launch", "label": "Start and end dates", "priority": 2, "question": "What are the campaign start and end dates?" },
+    { "id": "access", "stage": "Campaign launch", "label": "Account access", "priority": 2, "question": "How will access to ad or social accounts be shared?" },
+    { "id": "approval", "stage": "Campaign launch", "label": "Approval process", "priority": 2, "question": "Who approves posts and ads before launch?" },
+    { "id": "reporting", "stage": "Tracking and reporting", "label": "Report frequency", "priority": 3, "question": "How often would you like performance reports?" }
+  ]
+}

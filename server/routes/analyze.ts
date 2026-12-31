@@ -82,17 +82,19 @@ export function createAnalyzeRouter(frameworks: Framework[]) {
           });
           return;
         }
-        const filtered = body.categories.filter(
-          (c): c is string => typeof c === "string" && validCategories.has(c),
-        );
-        if (body.categories.length > 0 && filtered.length === 0) {
-          res.status(400).json({
-            error: "None of the selected categories are recognized.",
-            code: "INVALID_CATEGORIES",
-          });
-          return;
+        if (body.categories.length > 0) {
+          const filtered = body.categories.filter(
+            (c): c is string => typeof c === "string" && validCategories.has(c),
+          );
+          if (filtered.length === 0) {
+            res.status(400).json({
+              error: "None of the selected categories are recognized.",
+              code: "INVALID_CATEGORIES",
+            });
+            return;
+          }
+          requestedCategories = filtered;
         }
-        requestedCategories = filtered;
       }
 
       // Server-side re-masking ALWAYS runs before calling the AI agent (never trusts client masking).
