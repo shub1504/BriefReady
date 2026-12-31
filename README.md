@@ -54,7 +54,7 @@ Quick Brief works without any database or login. To enable persistent **Projects
 ## Use the workspace
 
 1. **Quick Brief (No account needed).** Paste an email or chat, choose an example, or use **Add files**, **Add folder** or drag and drop. Expand filenames to preview and include or exclude individual passages. Keep **Auto-detect category** or choose categories manually, then generate the brief. Quick Brief data stays only in your browser tab and is cleared on refresh—export PDF or Word before closing, or click **Save to Projects**.
-2. **Review the overview and draft.** Edit the project title, inspect coverage and stage progress, filter by status, edit any brief field, and click any source quote to view it highlighted in the masked source text.
+2. **Review the overview and draft.** Analysis suggests a short project title such as *Bakery Booking Website*. A new form uses the same name, for example *Bakery Booking Website Questions*. You can edit both titles. Existing titles are preserved when clients send updates. Inspect coverage and stage progress, filter by status, edit any brief field, and click any source quote to view it highlighted in the masked source text.
 3. **Track and clarify.** Tick off checklist items and monitor progress. Edit prioritized questions (P1 blocks work, P2 affects time/cost, P3 can wait) or copy them.
 4. **Projects (Login required).** Sign in with Google (via Supabase) to save briefs into **Projects**. Each project stores one client request's full brief, edits, checklist, sources, and update timeline. Use **Add client update** inside any project to paste follow-up emails or files and merge new info into the brief.
 5. **Client Forms & Notifications.** Inside a saved project's **Questions** tab, click **Generate form** to customize, reorder, add, or delete questions, preview the form, and share the `/form/<token>` link with your client. When the client submits the form, BriefReady automatically updates the mapped project brief fields and notifies you in the **Notifications** tab.
@@ -185,7 +185,7 @@ The Express server serves the compiled UI and same-origin API. File processing a
 | `GET /api/config` | Returns runtime `aiMode`, `authMode` (`supabase` or `local`), and public Supabase client config. |
 | `GET /api/frameworks` | Returns category IDs, labels, field definitions and `aiMode` (`fake-sample` or `foundry`). |
 | `POST /api/upload` | Multipart form with repeated `files` entries. Returns `documents[]` with IDs, names, labeled text parts and optional warnings. |
-| `POST /api/analyze` | Accepts selected sources, optional `categories` and optional `documents: true`. Temporary analysis (no persistence). |
+| `POST /api/analyze` | Accepts selected sources, optional `categories` and optional `documents: true`. Returns a suggested `projectTitle` with the temporary analysis. Foundry can suggest it during extraction. Sample mode and older agents use local naming rules. |
 | `GET /api/projects` | Authenticated list of saved projects owned by the signed-in user. |
 | `POST /api/projects` | Authenticated creation of a saved project from analyzed brief state. |
 | `GET / PATCH / DELETE /api/projects/:id` | Authenticated read, edit persistence, and deletion of a single project. |
@@ -218,6 +218,7 @@ Omit `categories` for automatic routing or pass an array such as `["media-produc
 | [frontend/src/draft.ts](frontend/src/draft.ts) and [download.ts](frontend/src/download.ts) | Shared client copy, lazy-loaded PDF and Word generators |
 | [backend/](backend/) | Express, request limits, privacy masking, validation, quote verification and question generation |
 | [backend/workflows.ts](backend/workflows.ts) and [batches.ts](backend/batches.ts) | Detection, scope, conditional stages, batched extraction and workflow reports |
+| [shared/](shared/) | Project and form naming rules used by the frontend and backend |
 | [agent/](agent/) | Foundry adapter, local analyzer, prompt instructions and document readers |
 | [frameworks/](frameworks/) | Five editable JSON workflows |
 | [test/](test/) | Offline Node tests for routing, extraction, APIs, privacy, agent validation, exports and evidence handling |

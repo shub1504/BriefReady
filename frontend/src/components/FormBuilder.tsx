@@ -16,6 +16,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { saveProjectForm } from "../api.ts";
+import { formTitle } from "../../../shared/titles.ts";
 import type {
   BriefItem,
   FormQuestion,
@@ -76,9 +77,10 @@ function makeInitialQuestions(project: ProjectRecord): FormQuestion[] {
 }
 
 export function FormBuilder({ project, existingForm, submissions, onSaved, onBack }: Props) {
-  const [title, setTitle] = useState(
-    existingForm?.title ?? `${project.title} — Client Questionnaire`,
-  );
+  const [editedTitle, setTitle] = useState<string | undefined>();
+  const defaultTitle = existingForm?.title ?? formTitle(project);
+  const title = editedTitle ?? defaultTitle;
+  const displayTitle = title.trim() || defaultTitle;
   const [intro, setIntro] = useState(
     existingForm?.intro ??
       "Please share the missing details below so we can finalize the project brief, timeline, and deliverables.",
@@ -178,7 +180,7 @@ export function FormBuilder({ project, existingForm, submissions, onSaved, onBac
     setNotice(null);
     try {
       const saved = await saveProjectForm(project.id, {
-        title: title.trim() || `${project.title} — Client Questionnaire`,
+        title: displayTitle,
         intro: intro.trim(),
         questions,
         isActive,
@@ -308,7 +310,7 @@ export function FormBuilder({ project, existingForm, submissions, onSaved, onBac
       {preview ? (
         <div className="form-preview-card">
           <span className="eyebrow-pill">Client preview</span>
-          <h2 id="form-builder-heading">{title || "Client Questionnaire"}</h2>
+            <h2 id="form-builder-heading">{displayTitle}</h2>
           {intro && <p className="muted-copy">{intro}</p>}
           <div className="preview-questions">
             <div className="preview-field">

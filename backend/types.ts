@@ -17,6 +17,7 @@ export type ValidatedAiPoint = {
 };
 
 export type AiOutput = {
+  projectTitle?: string;
   categories: string[];
   points: ValidatedAiPoint[];
 };

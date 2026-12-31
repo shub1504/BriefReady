@@ -147,10 +147,13 @@ export function buildAgentPrompt(params: {
         fields.map(f => f.id + " (" + f.label + ")").join(", "));
     }
     parts.push("Follow these stages in order. Skip absent details. Never transfer another project's facts.");
+    parts.push(
+      'Include a top-level "projectTitle" alongside categories and points. Use 2-5 words (max 46 characters) naming the specific deliverable and its subject in plain language. Use words from the source. Omit personal names, contact details, deadlines, prices, instructions and placeholders. Omit the title if the work is unclear.',
+    );
   }
   if (retryHint) {
     parts.push(
-      "Your previous output was invalid. Return ONLY a single valid JSON object with keys 'categories' and 'points', status strictly 'confirmed' or 'unclear', and exact whole-word quotes from the source text.",
+      "Your previous output was invalid. Return one JSON object with categories, points and optional projectTitle. Use only confirmed or unclear status and exact whole-word quotes from the source text.",
     );
   }
 

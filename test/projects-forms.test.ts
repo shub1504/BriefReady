@@ -57,6 +57,7 @@ test("guest quick brief works without login and saves nothing", async () => {
       }),
     });
     assert.equal(analyzeRes.status, 200);
+    assert.equal((await analyzeRes.json() as { projectTitle: string }).projectTitle, "Booking Website");
 
     // Projects and notifications require auth
     const unauthProj = await fetch(`${base}/api/projects`);
@@ -171,6 +172,7 @@ test("project creation, isolation, client updates, form customization, submissio
     const { form: initialForm } = (await genFormRes.json()) as {
       form: {
         id: string;
+        title: string;
         shareToken: string;
         questions: Array<{
           id: string;
@@ -183,6 +185,7 @@ test("project creation, isolation, client updates, form customization, submissio
       };
     };
     assert.ok(initialForm.questions.length > 0);
+    assert.equal(initialForm.title, "FreshBake Booking Site Questions");
 
     // 6. Alice modifies, reorders, deletes one, and adds a custom question
     const deadlineQ = initialForm.questions.find((q) => q.fieldKey === "technology:deadline")!;

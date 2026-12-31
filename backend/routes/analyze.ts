@@ -3,6 +3,7 @@ import { AiError } from "../../agent/ai.ts";
 import { analyzeBatches } from "../batches.ts";
 import { analyzeSources } from "../engine.ts";
 import { workflowReport } from "../workflows.ts";
+import { projectTitle } from "../../shared/titles.ts";
 import { maskSources } from "../privacy.ts";
 import type { Framework, SourceInput } from "../types.ts";
 
@@ -122,6 +123,7 @@ export function createAnalyzeRouter(frameworks: Framework[]) {
       res.setHeader("Cache-Control", "no-store");
       res.json({
         ...analysis,
+        projectTitle: projectTitle({ ...analysis, sources: maskedSources }, agentResult.titles),
         workflows: workflowReport(agentResult.plans, analysis),
         meta: agentResult.meta,
       });

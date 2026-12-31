@@ -1,5 +1,6 @@
 import { AiError, getAiMode, runAnalysisAgent, type AgentCallResult } from "../agent/ai.ts";
 import { planWorkflows } from "./workflows.ts";
+import { groundedTitle } from "../shared/titles.ts";
 import { normalise, quoteExists, validateAiOutput } from "./engine.ts";
 import type { Framework, MaskedSource } from "./types.ts";
 
@@ -51,6 +52,7 @@ export async function analyzeBatches(sources: MaskedSource[], frameworks: Framew
     plans = planWorkflows(sources, frameworks, undefined, [...found]);
   }
   const seen = new Set<string>();
+  const titles = new Map<string, string>();
   for (const plan of plans) {
     const { framework } = plan;
     const category = framework.category;
@@ -62,6 +64,7 @@ export async function analyzeBatches(sources: MaskedSource[], frameworks: Framew
       if (!valid.ok) throw new AiError("Unexpected analysis format. Please try again.", 502, "AI_INVALID_OUTPUT");
       aggregate.meta.estimatedTokens += result.meta.estimatedTokens;
       aggregate.rejectedPoints.push(...result.rejectedPoints, ...valid.rejectedPoints);
+      const candidate = groundedTitle(valid.data.projectTitle, maskedSources);
       for (const point of valid.data.points) {
         const key = JSON.stringify([category, point.field, point.status, normalise(point.quote)]);
         if (seen.has(key)) continue;
@@ -72,8 +75,11 @@ export async function analyzeBatches(sources: MaskedSource[], frameworks: Framew
         }
         seen.add(key);
         aggregate.rawOutput.points.push({ ...point, sourceId: source.id });
+        if (candidate && point.status === "confirmed" && !titles.has(category)) {
+          titles.set(category, candidate);
+        }
       }
     }
   }
-  return { ...aggregate, plans };
+  return { ...aggregate, plans, titles };
 }

@@ -62,7 +62,8 @@ import { ProjectsView } from "./components/ProjectsView.tsx";
 import { PublicFormPage } from "./components/PublicFormPage.tsx";
 import { Evidence, SourcePanel } from "./components/SourcePanel.tsx";
 import { Workflows } from "./components/Workflows.tsx";
-import { buildDraft, projectTitle } from "./draft.ts";
+import { buildDraft } from "./draft.ts";
+import { projectTitle } from "../../shared/titles.ts";
 import { getSupabaseClient, mapSupabaseUser } from "./supabase.ts";
 import type {
   AiMode,
@@ -428,7 +429,7 @@ function WorkspaceApp() {
   function stashForOAuthRedirect(openFormAfterSave = false) {
     if (!result) return;
     const payload: PendingSavePayload = {
-      title: title.trim() || "Project brief",
+      title: title.trim() || result.projectTitle || projectTitle(result),
       categories: result.categories,
       sources,
       result,
@@ -463,7 +464,7 @@ function WorkspaceApp() {
     setError(null);
     try {
       const saved = await createProject({
-        title: title.trim() || "Project brief",
+        title: title.trim() || result.projectTitle || projectTitle(result),
         categories: result.categories,
         sources,
         brief: result.brief,
@@ -517,13 +518,10 @@ function WorkspaceApp() {
         categories: categories.length ? categories : undefined,
       });
 
-      const computedTitle =
-        analyzedText.current !== sourceKey || !title
-          ? projectTitle(
-              data.brief,
-              data.categories.map((c) => categoryLabels[c] ?? c),
-            )
-          : title;
+      const manuallyNamed = result && title.trim() && title !== result.projectTitle;
+      const computedTitle = manuallyNamed && !creatingProjectMode
+        ? title.trim()
+        : data.projectTitle || projectTitle(data);
 
       if (creatingProjectMode && user && data.categories.length > 0) {
         const saved = await createProject({
@@ -551,8 +549,8 @@ function WorkspaceApp() {
 
       if (analyzedText.current !== sourceKey || !title) {
         resetEdits();
-        setTitle(computedTitle);
       }
+      setTitle(computedTitle);
       analyzedText.current = sourceKey;
       setFilter("all");
       setPartial(incomplete);
@@ -671,7 +669,7 @@ function WorkspaceApp() {
         setLoading(true);
         try {
           const saved = await createProject({
-            title: title.trim() || "Project brief",
+            title: title.trim() || result.projectTitle || projectTitle(result),
             categories: result.categories,
             sources,
             brief: result.brief,
@@ -1479,7 +1477,7 @@ function WorkspaceApp() {
 
                         {tab === "form" && activeProject && (
                           <FormBuilder
-                            project={activeProject}
+                            project={{ ...activeProject, title: title.trim() || activeProject.title }}
                             existingForm={activeForm}
                             submissions={activeSubmissions}
                             onSaved={(savedForm) => {

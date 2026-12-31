@@ -1,4 +1,4 @@
-import type { AnalysisResult, BriefItem } from "./types.ts";
+import type { AnalysisResult } from "./types.ts";
 
 export type Section = { heading: string; lines: string[]; questions?: boolean };
 export type Draft = { title: string; stamp: string; sections: Section[] };
@@ -12,12 +12,6 @@ const plainLabels: Record<string, string> = {
 const schedule = new Set(["deadline", "budget", "dates", "shoot_dates", "schedule"]);
 const work = new Set(["deliverables", "features", "pages", "formats", "count", "length", "duration", "platforms", "content"]);
 const goals = new Set(["goal","product","target","topic","brand","users","audience"]);
-
-export function projectTitle(items: BriefItem[], categories: string[]) {
-  const subject = items.find(i => ["goal","deliverables","product","count"].includes(i.field) && i.status === "confirmed");
-  const name = subject?.displayValue || categories.join(" & ");
-  return name ? name[0]!.toUpperCase() + name.slice(1, 100) : "Project brief";
-}
 
 export function buildDraft(result: AnalysisResult, title: string, labels: Record<string,string>,
   edits: Record<string,string>, questions: Record<string,string>, partial: boolean, prompts: Record<string,string> = {}): Draft {

@@ -149,7 +149,11 @@ export function validateAiOutput(raw: unknown, frameworks: Framework[]): AiValid
 
   return {
     ok: true,
-    data: { categories, points },
+    data: {
+      categories,
+      points,
+      ...(typeof raw.projectTitle === "string" ? { projectTitle: raw.projectTitle } : {}),
+    },
     rejectedPoints,
   };
 }

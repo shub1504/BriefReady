@@ -4,6 +4,7 @@ import { AiError } from "../../agent/ai.ts";
 import { requireAuth, type AuthenticatedRequest } from "../auth.ts";
 import { applyClientUpdateToProject, buildInitialFormQuestions } from "../formUpdate.ts";
 import { maskSources } from "../privacy.ts";
+import { formTitle, projectTitle } from "../../shared/titles.ts";
 import { StoreError, type BriefStore } from "../store.ts";
 import type {
   BriefItem,
@@ -101,10 +102,6 @@ export function createProjectsRouter(store: BriefStore, frameworks: Framework[])
   router.post("/projects", async (req: AuthenticatedRequest, res) => {
     try {
       const body = (req.body ?? {}) as Record<string, unknown>;
-      const title =
-        typeof body.title === "string" && body.title.trim()
-          ? body.title.trim().slice(0, 120)
-          : "Project brief";
       const clientName =
         typeof body.clientName === "string" ? body.clientName.trim().slice(0, 100) : "";
 
@@ -119,6 +116,10 @@ export function createProjectsRouter(store: BriefStore, frameworks: Framework[])
 
       // Always mask sources server-side before saving
       const { maskedSources } = maskSources(rawSources);
+      const brief = Array.isArray(body.brief) ? (body.brief as BriefItem[]) : [];
+      const title = typeof body.title === "string" && body.title.trim()
+        ? body.title.trim().slice(0, 120)
+        : projectTitle({ categories, brief, sources: maskedSources });
 
       const now = new Date().toISOString();
       const project: ProjectRecord = {
@@ -128,7 +129,7 @@ export function createProjectsRouter(store: BriefStore, frameworks: Framework[])
         clientName,
         categories,
         sources: maskedSources,
-        brief: Array.isArray(body.brief) ? (body.brief as BriefItem[]) : [],
+        brief,
         briefEdits:
           typeof body.briefEdits === "object" && body.briefEdits !== null
             ? (body.briefEdits as Record<string, string>)
@@ -372,7 +373,7 @@ export function createProjectsRouter(store: BriefStore, frameworks: Framework[])
         title:
           typeof body.title === "string" && body.title.trim()
             ? body.title.trim().slice(0, 140)
-            : existing?.title ?? `${detail.project.title} — Client Questionnaire`,
+            : existing?.title ?? formTitle(detail.project),
         intro:
           typeof body.intro === "string"
             ? body.intro.trim().slice(0, 600)

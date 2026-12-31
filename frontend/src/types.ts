@@ -99,6 +99,7 @@ export type Workflow = {
 };
 
 export type AnalysisResult = {
+  projectTitle?: string;
   workflows: Workflow[];
   maskedSources: MaskedSource[];
   warnings: string[];
