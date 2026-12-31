@@ -70,8 +70,24 @@ export function PublicFormPage({ token }: { token: string }) {
     }
   }
 
+  const answeredRequired = data
+    ? data.form.questions.filter((q) => q.required && (answers[q.id] ?? "").trim().length > 0).length
+    : 0;
+  const totalRequired = data ? data.form.questions.filter((q) => q.required).length : 0;
+  const progressPct =
+    totalRequired > 0
+      ? Math.round((answeredRequired / totalRequired) * 100)
+      : data && data.form.questions.length > 0
+        ? Math.round(
+            (Object.values(answers).filter((v) => v.trim().length > 0).length /
+              data.form.questions.length) *
+              100,
+          )
+        : 0;
+
   return (
     <div className="public-form-shell">
+      <div className="public-top-accent" aria-hidden="true" />
       <header className="public-form-header">
         <div className="brand">
           <img src="/mark.svg" alt="" width="30" height="30" />
@@ -105,6 +121,20 @@ export function PublicFormPage({ token }: { token: string }) {
             <span className="eyebrow-pill">{data.projectTitle}</span>
             <h1>{data.form.title}</h1>
             {data.form.intro && <p className="public-intro">{data.form.intro}</p>}
+
+            <div className="public-progress-wrap">
+              <div className="public-progress-meta mono">
+                <span>
+                  {totalRequired > 0
+                    ? `${answeredRequired} of ${totalRequired} required answered`
+                    : `${progressPct}% completed`}
+                </span>
+                <span>{progressPct}%</span>
+              </div>
+              <div className="progress-track">
+                <div className="progress-fill" style={{ width: `${progressPct}%` }} />
+              </div>
+            </div>
 
             <div className="public-questions">
               <label className="field-stack">

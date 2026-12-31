@@ -51,6 +51,12 @@ import { ChecklistAndQuestions } from "./components/ChecklistAndQuestions.tsx";
 import { ClientUpdateModal } from "./components/ClientUpdateModal.tsx";
 import { ExportBrief } from "./components/ExportBrief.tsx";
 import { FormBuilder } from "./components/FormBuilder.tsx";
+import { ReadinessRing } from "./components/Graphics.tsx";
+import {
+  CategoryWorkflowShowcase,
+  HeroPreviewCard,
+  ModesComparison,
+} from "./components/LandingShowcase.tsx";
 import { NotificationsView } from "./components/NotificationsView.tsx";
 import { ProjectsView } from "./components/ProjectsView.tsx";
 import { PublicFormPage } from "./components/PublicFormPage.tsx";
@@ -765,10 +771,24 @@ function WorkspaceApp() {
   const blockers = result?.questions.filter((q) => q.priority === 1) ?? [];
   const confirmed = result?.brief.filter((i) => i.status === "confirmed") ?? [];
   const unreadNotifications = notifications.filter((n) => !n.isRead).length;
+  const readinessPct =
+    result && result.brief.length > 0
+      ? Math.round((confirmed.length / result.brief.length) * 100)
+      : 0;
+  const checklistDoneCount = Object.values(checkedItems).filter(Boolean).length;
 
   function reveal(quote: VerifiedQuote | null) {
     setActiveQuote(quote);
     setShowEvidence(true);
+  }
+
+  function tabBadge(id: WorkspaceTab): string | null {
+    if (!result) return null;
+    if (id === "brief") return String(result.brief.length);
+    if (id === "checklist") return `${checklistDoneCount}/${result.checklist.length}`;
+    if (id === "questions") return String(result.questions.length);
+    if (id === "form" && activeSubmissions.length > 0) return String(activeSubmissions.length);
+    return null;
   }
 
   const workspaceTabs = activeProject
@@ -1018,36 +1038,53 @@ function WorkspaceApp() {
 
             {!result?.categories.length && !creatingProjectMode && (
               <section className="hero">
-                <div className="hero-badge">
-                  <ShieldCheck size={14} />
-                  <span>No sign-up required for Quick Brief · Emails & phones auto-masked</span>
-                </div>
-                <h1>Turn messy client requests into clear, ready-to-send project briefs.</h1>
-                <p className="hero-lead">
-                  Paste an email or upload project documents. BriefReady separates confirmed scope from vague wording, builds a delivery checklist, and drafts the questions you should ask next.
-                </p>
+                <div className="hero-grid">
+                  <div className="hero-copy">
+                    <div className="hero-badge">
+                      <ShieldCheck size={13} />
+                      <span>Free · No sign-up</span>
+                    </div>
+                    <h1>
+                      Messy messages in.
+                      <br />
+                      <span className="hero-accent">Clear briefs out.</span>
+                    </h1>
+                    <p className="hero-lead">
+                      Drop a chat or folder. Export a brief free—or save it as a Project with a live client form.
+                    </p>
+                    <div className="hero-cta-row">
+                      <button
+                        type="button"
+                        className="btn-primary btn-lg btn-shimmer"
+                        onClick={() => {
+                          const el = document.getElementById("brief-composer");
+                          el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                          setTimeout(() => document.getElementById("request-input")?.focus({ preventScroll: true }), 350);
+                        }}
+                      >
+                        <Sparkles size={16} />
+                        <span>New Quick Brief</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary btn-lg"
+                        onClick={() => navigateSection("projects")}
+                      >
+                        <FolderKanban size={16} />
+                        <span>{user ? "My Projects" : "Projects"}</span>
+                      </button>
+                    </div>
 
-                <div className="steps-strip" aria-label="Three steps to use BriefReady">
-                  <div className="step-card">
-                    <span className="step-num">1</span>
-                    <div>
-                      <strong>Drop message or files</strong>
-                      <p>Paste chat/email text or upload PDF, Word, PowerPoint, or ZIP folders.</p>
+                    <div className="mini-steps" aria-label="Workflow steps">
+                      <span><b className="mono">01</b> Drop text or files</span>
+                      <i aria-hidden="true">→</i>
+                      <span><b className="mono">02</b> Brief & gaps</span>
+                      <i aria-hidden="true">→</i>
+                      <span><b className="mono">03</b> Export or form</span>
                     </div>
                   </div>
-                  <div className="step-card">
-                    <span className="step-num">2</span>
-                    <div>
-                      <strong>Review brief & gaps</strong>
-                      <p>Inspect confirmed facts with source quotes, edit items, and track priorities.</p>
-                    </div>
-                  </div>
-                  <div className="step-card">
-                    <span className="step-num">3</span>
-                    <div>
-                      <strong>Export or save as Project</strong>
-                      <p>Download PDF/Word free instantly, or sign in to save & send a live client form.</p>
-                    </div>
+                  <div className="hero-visual">
+                    <HeroPreviewCard />
                   </div>
                 </div>
               </section>
@@ -1134,6 +1171,9 @@ function WorkspaceApp() {
                       <span className="eyebrow">
                         {result.categories.map((c) => categoryLabels[c] ?? c).join(" · ")}
                       </span>
+                      <span className="readiness-pill mono">
+                        {readinessPct}% ready
+                      </span>
                       {activeProject && (
                         <span className="save-indicator">
                           {savingProject === "saving"
@@ -1174,6 +1214,7 @@ function WorkspaceApp() {
                   </div>
 
                   <div className="report-actions">
+                    <ReadinessRing percent={readinessPct} size={46} stroke={4.5} />
                     {activeProject ? (
                       <button
                         type="button"
@@ -1215,38 +1256,54 @@ function WorkspaceApp() {
                 <section className="review" ref={review} aria-label="Analysis results">
                   {loading || !result?.categories.length ? (
                     <div className="empty" role="status">
-                      {loading && <LoaderCircle className="spin" size={28} />}
-                      <h2>{loading ? "Analyzing client request…" : "No category matched"}</h2>
-                      <p>
-                        {loading
-                          ? "Identifying the category, checking each stage, and verifying source quotes."
-                          : "Choose one or more categories from the picker above and run analysis again."}
-                      </p>
+                      {loading ? (
+                        <div className="analyzing-stage">
+                          <div className="analyzing-pulse" aria-hidden="true">
+                            <LoaderCircle className="spin" size={26} />
+                          </div>
+                          <h2>Building your brief…</h2>
+                          <div className="analyzing-bar" aria-hidden="true"><span /></div>
+                          <div className="analyzing-chips mono">
+                            <span>Masking PII</span>
+                            <span>Matching playbook</span>
+                            <span>Verifying quotes</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <h2>No category matched</h2>
+                          <p>Pick a category above and run again.</p>
+                        </>
+                      )}
                     </div>
                   ) : (
                     <>
                       <nav className="workspace-tabs" aria-label="Result views">
-                        {workspaceTabs.map((item) => (
-                          <button
-                            type="button"
-                            key={item.id}
-                            aria-pressed={tab === item.id}
-                            onClick={() => {
-                              setTab(item.id);
-                              review.current?.scrollIntoView({ block: "start" });
-                            }}
-                          >
-                            <item.icon size={16} />
-                            <span>{item.label}</span>
-                          </button>
-                        ))}
+                        {workspaceTabs.map((item) => {
+                          const badge = tabBadge(item.id);
+                          return (
+                            <button
+                              type="button"
+                              key={item.id}
+                              aria-pressed={tab === item.id}
+                              onClick={() => {
+                                setTab(item.id);
+                                review.current?.scrollIntoView({ block: "start" });
+                              }}
+                            >
+                              <item.icon size={15} />
+                              <span>{item.label}</span>
+                              {badge && <span className="tab-count mono">{badge}</span>}
+                            </button>
+                          );
+                        })}
                         <button
                           type="button"
                           className="back"
                           aria-label="View masked sources"
                           onClick={() => reveal(null)}
                         >
-                          <FolderOpen size={16} />
+                          <FolderOpen size={15} />
                           <span>Sources ({result.maskedSources.length})</span>
                         </button>
                       </nav>
@@ -1438,16 +1495,47 @@ function WorkspaceApp() {
                 </section>
               )}
             </div>
+
+            {!result?.categories.length && !creatingProjectMode && !loading && (
+              <>
+                <CategoryWorkflowShowcase
+                  frameworks={frameworks}
+                  onTryCategory={(cat) => {
+                    setSelectedCategories([cat]);
+                    const el = document.getElementById("brief-composer");
+                    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    setTimeout(() => document.getElementById("request-input")?.focus({ preventScroll: true }), 350);
+                  }}
+                />
+                <ModesComparison
+                  isSignedIn={Boolean(user)}
+                  onStartQuick={() => {
+                    const el = document.getElementById("brief-composer");
+                    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    setTimeout(() => document.getElementById("request-input")?.focus({ preventScroll: true }), 350);
+                  }}
+                  onOpenProjects={() => navigateSection("projects")}
+                />
+              </>
+            )}
           </>
         )}
 
-        <footer className="site-footer">
-          <Clock3 size={14} />
-          <span>
-            {activeProject
-              ? "This brief is saved in your Projects account."
-              : "Quick Brief mode doesn’t save your data — export PDF/Word or save to Projects before closing."}
-          </span>
+        <footer className="site-footer-compact">
+          <div className="brand">
+            <img src="/mark.svg" alt="" width="24" height="24" />
+            <span>BriefReady</span>
+          </div>
+          <div className="footer-pills mono">
+            <span>PII masked</span>
+            <span>PDF · DOCX</span>
+            <span>{sample ? "Sample mode" : "Foundry AI"}</span>
+          </div>
+          <div className="footer-links">
+            <button type="button" onClick={() => navigateSection("quick")}>Quick Brief</button>
+            <button type="button" onClick={() => navigateSection("projects")}>Projects</button>
+            <button type="button" onClick={() => navigateSection("notifications")}>Notifications</button>
+          </div>
         </footer>
       </main>
     </>

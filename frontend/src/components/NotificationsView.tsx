@@ -73,6 +73,9 @@ export function NotificationsView({
               key={item.id}
               className={item.isRead ? "notification-card read" : "notification-card unread"}
             >
+              <div className="notification-icon-tile" aria-hidden="true">
+                <Bell size={16} />
+              </div>
               <div className="notification-main">
                 <div className="notification-header">
                   {!item.isRead && <span className="unread-dot" aria-label="Unread" />}

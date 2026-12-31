@@ -253,7 +253,13 @@ export function FormBuilder({ project, existingForm, submissions, onSaved, onBac
         <div className="share-box">
           <div className="share-box-head">
             <div>
-              <strong>Shareable client form link</strong>
+              <div className="share-title-row">
+                <strong>Shareable client form link</strong>
+                <span className={isActive ? "live-status-pill on" : "live-status-pill off"}>
+                  <span className="status-dot" />
+                  {isActive ? "Live" : "Paused"}
+                </span>
+              </div>
               <p className="muted-copy">
                 When your client submits this form, BriefReady updates your project brief automatically and notifies you.
               </p>

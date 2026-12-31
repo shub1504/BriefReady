@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { ProjectSummary } from "../types.ts";
+import { ReadinessRing } from "./Graphics.tsx";
 
 type Props = {
   projects: ProjectSummary[];
@@ -44,6 +45,17 @@ export function ProjectsView({
 }: Props) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const avgReadiness = projects.length
+    ? Math.round(
+        projects.reduce(
+          (sum, p) => sum + (p.totalCount > 0 ? (p.confirmedCount / p.totalCount) * 100 : 0),
+          0,
+        ) / projects.length,
+      )
+    : 0;
+  const activeFormsCount = projects.filter((p) => p.hasForm && p.formActive).length;
+  const totalReplies = projects.reduce((sum, p) => sum + p.submissionCount, 0);
 
   async function copyFormLink(project: ProjectSummary, e: React.MouseEvent) {
     e.stopPropagation();
@@ -93,6 +105,27 @@ export function ProjectsView({
         </button>
       </div>
 
+      {projects.length > 0 && !loading && (
+        <div className="dashboard-stats" aria-label="Projects summary">
+          <div className="dash-stat-card">
+            <span className="dash-stat-label">Saved projects</span>
+            <strong className="mono">{projects.length}</strong>
+          </div>
+          <div className="dash-stat-card">
+            <span className="dash-stat-label">Avg brief readiness</span>
+            <strong className="mono accent">{avgReadiness}%</strong>
+          </div>
+          <div className="dash-stat-card">
+            <span className="dash-stat-label">Active client forms</span>
+            <strong className="mono">{activeFormsCount}</strong>
+          </div>
+          <div className="dash-stat-card">
+            <span className="dash-stat-label">Client replies received</span>
+            <strong className="mono">{totalReplies}</strong>
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <div className="surface-card empty-state">
           <LoaderCircle className="spin" size={26} />
@@ -126,10 +159,11 @@ export function ProjectsView({
                 className="project-card"
                 onClick={() => onOpenProject(project.id)}
               >
+                <div className="project-card-accent" aria-hidden="true" />
                 <div className="project-card-top">
                   <div className="project-tags">
                     {project.categories.map((cat) => (
-                      <span key={cat} className="tag-pill">
+                      <span key={cat} className={`tag-pill cat-${cat}`}>
                         {categoryLabels[cat] ?? cat}
                       </span>
                     ))}
@@ -149,18 +183,17 @@ export function ProjectsView({
                   </button>
                 </div>
 
-                <h2 className="project-card-title">{project.title}</h2>
-                {project.clientName && (
-                  <p className="project-client">Client: {project.clientName}</p>
-                )}
+                <div className="project-title-row">
+                  <div>
+                    <h2 className="project-card-title">{project.title}</h2>
+                    {project.clientName && (
+                      <p className="project-client">{project.clientName}</p>
+                    )}
+                  </div>
+                  <ReadinessRing percent={pct} size={46} stroke={4} />
+                </div>
 
                 <div className="project-progress">
-                  <div className="project-progress-label">
-                    <span>
-                      {project.confirmedCount}/{project.totalCount} brief details confirmed
-                    </span>
-                    <span>{pct}%</span>
-                  </div>
                   <div className="progress-track">
                     <div className="progress-fill" style={{ width: `${pct}%` }} />
                   </div>
@@ -201,6 +234,11 @@ export function ProjectsView({
                     {!project.hasForm && (
                       <span className="muted-mini">
                         <Link2 size={12} /> No form yet
+                      </span>
+                    )}
+                    {project.hasForm && !project.formActive && (
+                      <span className="muted-mini">
+                        <span className="status-dot paused" /> Form paused
                       </span>
                     )}
                     <span className="open-link">

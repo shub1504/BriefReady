@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Attachments } from "./Attachments.tsx";
+import { CategoryIllustration } from "./Graphics.tsx";
 import type { FrameworkSummary, MaskedSource } from "../types.ts";
 
 export const MAX_CHARS = 10_000;
@@ -26,37 +27,37 @@ export const MAX_CHARS = 10_000;
 export const EXAMPLE_REQUESTS = [
   {
     id: "tech",
-    label: "Booking web app",
+    label: "Booking app",
     category: "technology",
-    preview: "Appointment booking & online payments within 3 weeks",
+    tag: "Payments · 3 wks",
     text: "I need a booking system where customers can book appointments and pay online within 3 weeks.",
   },
   {
     id: "design",
-    label: "Logo & packaging",
+    label: "Brand & box",
     category: "creative-design",
-    preview: "New store logo and warm-toned packaging before launch",
+    tag: "Logo · Packaging",
     text: "I need a logo and packaging design for our new store. It should look modern and use warm colours before opening next month.",
   },
   {
     id: "marketing",
-    label: "Social ad campaign",
+    label: "Ad campaign",
     category: "marketing",
-    preview: "Promote an online course to students on a low budget",
+    tag: "Leads · Low budget",
     text: "I want to promote our online course on social media to get more leads for students. Keep the budget low.",
   },
   {
     id: "media",
-    label: "Instagram reels",
+    label: "3 IG Reels",
     category: "media-production",
-    preview: "Edit three short reels with subtitles from supplied footage",
+    tag: "Editing · Subtitles",
     text: "Edit three short Instagram reels with subtitles. We'll send the footage.",
   },
   {
     id: "writing",
-    label: "SEO blog posts",
+    label: "5 SEO blogs",
     category: "writing-content",
-    preview: "Five AI articles for our site needed ASAP",
+    tag: "Content · ASAP",
     text: "Write five SEO-friendly blog posts about AI for our website. We need them ASAP.",
   },
 ];
@@ -160,7 +161,7 @@ function CategoryPicker({
 
   const label =
     selected.length === 0
-      ? "Auto-detect category"
+      ? "Auto-detect"
       : selected.length === 1
         ? frameworks.find((f) => f.category === selected[0])?.label ?? selected[0]
         : `${selected.length} categories`;
@@ -187,7 +188,7 @@ function CategoryPicker({
         aria-expanded={!!draft}
         onClick={() => setDraft(draft ? null : selected)}
       >
-        {selected.length ? <Tag size={16} /> : <Sparkles size={16} />}
+        {selected.length ? <Tag size={15} /> : <Sparkles size={15} />}
         <span>{label}</span>
         <ChevronDown size={15} />
       </button>
@@ -225,7 +226,7 @@ function CategoryPicker({
               trigger.current?.focus();
             }}
           >
-            Apply selection
+            Apply
           </button>
         </div>
       )}
@@ -249,6 +250,7 @@ export function SourcePanel({
 }: Props) {
   const overLimit = requestText.length > MAX_CHARS;
   const [pasteError, setPasteError] = useState(false);
+  const ratio = Math.min(100, Math.round((requestText.length / MAX_CHARS) * 100));
 
   async function paste() {
     try {
@@ -265,126 +267,159 @@ export function SourcePanel({
     setPasteError(false);
     onChangeText(text);
     onSelect([]);
-    document.getElementById("request-input")?.focus();
+    const input = document.getElementById("request-input");
+    input?.scrollIntoView({ behavior: "smooth", block: "center" });
+    input?.focus({ preventScroll: true });
   }
 
   return (
     <>
-      <section className="source-panel" aria-labelledby="source-heading">
-        <div className="panel-header">
-          <h2 id="source-heading">
-            <MessageSquareText size={19} />
-            <span>Client request</span>
-          </h2>
-          {hasResults ? (
-            <button type="button" disabled={loading} onClick={onReset}>
-              <RotateCcw size={15} />
-              <span>Start over</span>
-            </button>
-          ) : requestText ? (
-            <button type="button" disabled={loading} onClick={() => onChangeText("")}>
-              <X size={15} />
-              <span>Clear</span>
-            </button>
-          ) : (
-            <button type="button" className="paste" disabled={loading} onClick={paste}>
-              <ClipboardPaste size={15} />
-              <span>Paste from clipboard</span>
-            </button>
-          )}
-        </div>
+      <section className="source-panel" id="brief-composer" aria-labelledby="source-heading">
+        <div className="composer-chrome">
+          <div className="composer-title-wrap">
+            <span className="composer-icon-box">
+              <MessageSquareText size={16} />
+            </span>
+            <h2 id="source-heading">New brief</h2>
+          </div>
 
-        <div className="editor">
-          <textarea
-            id="request-input"
-            aria-labelledby="source-heading"
-            aria-invalid={overLimit}
-            value={requestText}
-            disabled={loading}
-            onChange={(e) => {
-              setPasteError(false);
-              onChangeText(e.target.value);
-            }}
-            onKeyDown={(e) => {
-              if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && canAnalyze && !overLimit) {
-                e.preventDefault();
-                onAnalyze();
-              }
-            }}
-            placeholder="Paste a client email, WhatsApp/Slack message, or project notes here..."
-          />
-          <div className="editor-tools">
-            <span className="privacy">
-              <ShieldCheck size={15} />
-              <span>Emails and phone numbers are masked before analysis</span>
-            </span>
-            <span className={overLimit ? "over-limit" : "counter"}>
-              {requestText.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
-            </span>
+          <div className="composer-chrome-right">
+            <div className="format-chips" aria-label="Supported file types">
+              {["PDF", "DOCX", "PPTX", "TXT", "ZIP"].map((ext) => (
+                <span key={ext} className="format-chip mono">
+                  {ext}
+                </span>
+              ))}
+            </div>
+            {hasResults ? (
+              <button type="button" className="btn-secondary btn-xs" disabled={loading} onClick={onReset}>
+                <RotateCcw size={13} />
+                <span>Reset</span>
+              </button>
+            ) : requestText ? (
+              <button
+                type="button"
+                className="btn-secondary btn-xs"
+                disabled={loading}
+                onClick={() => onChangeText("")}
+              >
+                <X size={13} />
+                <span>Clear</span>
+              </button>
+            ) : (
+              <button type="button" className="btn-secondary btn-xs" disabled={loading} onClick={paste}>
+                <ClipboardPaste size={13} />
+                <span>Paste</span>
+              </button>
+            )}
           </div>
         </div>
 
-        <Attachments {...attachments} />
+        <div className="composer-body">
+          <div className="editor">
+            <textarea
+              id="request-input"
+              aria-labelledby="source-heading"
+              aria-invalid={overLimit}
+              value={requestText}
+              disabled={loading}
+              onChange={(e) => {
+                setPasteError(false);
+                onChangeText(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && canAnalyze && !overLimit) {
+                  e.preventDefault();
+                  onAnalyze();
+                }
+              }}
+              placeholder="Paste a client email, chat, or project brief…"
+            />
+            <div className="editor-meter" aria-hidden="true">
+              <div
+                className={overLimit ? "editor-meter-fill over" : "editor-meter-fill"}
+                style={{ width: `${ratio}%` }}
+              />
+            </div>
+            <div className="editor-tools">
+              <span className="privacy">
+                <ShieldCheck size={14} />
+                <span>Auto-masked</span>
+              </span>
+              <span className={overLimit ? "over-limit mono" : "counter mono"}>
+                {requestText.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
+              </span>
+            </div>
+          </div>
 
-        {pasteError && (
-          <p className="notice" role="status">
-            Couldn’t read clipboard text. Paste directly into the text box above.
-          </p>
-        )}
-        {overLimit && (
-          <p className="over-limit" role="alert">
-            Shorten the pasted text to 10,000 characters or upload it as a document.
-          </p>
-        )}
+          <Attachments {...attachments} />
 
-        <div className="actions">
-          <CategoryPicker {...{ frameworks, selected, onSelect, loading }} />
+          {pasteError && (
+            <p className="notice" role="status">
+              Clipboard unavailable — paste directly above.
+            </p>
+          )}
+          {overLimit && (
+            <p className="over-limit" role="alert">
+              Limit is 10,000 characters. Upload larger text as a file.
+            </p>
+          )}
+        </div>
+
+        <div className="composer-footer">
+          <div className="composer-footer-left">
+            <CategoryPicker {...{ frameworks, selected, onSelect, loading }} />
+            <span className="composer-hint hide-mobile">
+              <kbd className="kbd mono">Ctrl</kbd> <kbd className="kbd mono">↵</kbd>
+            </span>
+          </div>
           <button
             type="button"
-            className="btn-primary"
+            className="btn-primary btn-analyze btn-shimmer"
             onClick={onAnalyze}
             aria-keyshortcuts="Control+Enter Meta+Enter"
             disabled={!canAnalyze || loading || overLimit}
           >
             <span>
               {attachments.reading
-                ? "Reading files…"
+                ? "Reading…"
                 : loading
-                  ? "Analyzing request…"
+                  ? "Analyzing…"
                   : analyzeLabel}
             </span>
-            <ArrowRight size={18} />
+            <ArrowRight size={17} />
           </button>
         </div>
       </section>
 
       {!hasResults && !loading && !attachments.files.length && (
-        <section className="examples" aria-label="Try an example">
-          <div className="examples-head">
-            <h2>Try an example request</h2>
-            <span>Click any sample to load it into the editor</span>
+        <section className="examples showcase-section" aria-label="Try a sample">
+          <div className="section-heading-row compact">
+            <div>
+              <span className="section-index mono">01 / SAMPLES</span>
+              <h2>Try a sample</h2>
+            </div>
           </div>
-          <div className="sample-grid">
-            {EXAMPLE_REQUESTS.map((example) => {
-              const Icon = categoryIcons[example.category] ?? Tag;
-              return (
-                <button
-                  type="button"
-                  key={example.id}
-                  className="sample-card"
-                  onClick={() => loadExample(example.text)}
-                >
-                  <div className="sample-card-top">
-                    <span className={`sample-icon ${example.id}`}>
-                      <Icon size={16} />
-                    </span>
-                    <ArrowUpRight size={15} className="sample-arrow" />
+          <div className="sample-grid visual">
+            {EXAMPLE_REQUESTS.map((example) => (
+              <button
+                type="button"
+                key={example.id}
+                className={`sample-visual-card tone-${example.id}`}
+                onClick={() => loadExample(example.text)}
+              >
+                <div className="svc-art">
+                  <CategoryIllustration id={example.id} />
+                </div>
+                <div className="svc-meta">
+                  <div>
+                    <strong>{example.label}</strong>
+                    <span className="mono">{example.tag}</span>
                   </div>
-                  <strong>{example.label}</strong>
-                  <span className="sample-preview">{example.preview}</span>
-                </button>
-              );
-            })}
+                  <ArrowUpRight size={15} className="sample-arrow" />
+                </div>
+              </button>
+            ))}
           </div>
         </section>
       )}
@@ -412,8 +447,8 @@ export function Evidence({
     <dialog ref={dialog} className="evidence" aria-label="Source evidence" onClose={onClose}>
       <div className="panel-header">
         <h2>Source evidence</h2>
-        <button type="button" aria-label="Close evidence" onClick={() => dialog.current?.close()}>
-          <X size={20} />
+        <button type="button" className="icon-btn" aria-label="Close evidence" onClick={() => dialog.current?.close()}>
+          <X size={18} />
         </button>
       </div>
       <select value={active} onChange={(e) => setActive(e.target.value)} aria-label="Select source">
@@ -424,8 +459,8 @@ export function Evidence({
         ))}
       </select>
       <p className="legend">
-        Masked copy · <mark className="vague-mark">Vague wording</mark> ·{" "}
-        <mark className="quote-mark">Selected quote</mark>
+        Masked · <mark className="vague-mark">Vague</mark> ·{" "}
+        <mark className="quote-mark">Quote</mark>
       </p>
       {source && (
         <p className="source-text" key={source.id}>
