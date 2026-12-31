@@ -299,6 +299,21 @@
 - **Important reminder for Shubhangi:** Paste the updated 5-category `BriefReady agent instructions.txt` into `briefready-analyst` in the Foundry portal (`<your-foundry-resource>` / `<your-foundry-project>`) before running live multi-category requests!
 - Note: live multi-category Foundry call was **not** run here because the portal agent still holds the 1-category instructions until Shubhangi pastes the updated file.
 
+## 2026-12-31 — Handover Preparation (No Revert of `6f483ac` Without Confirmation)
+
+### Prompts used
+- Do not do Stage 8 (stop and report what changed before reverting anything; Shubhangi owns baseline AI integration + Technology framework only).
+- Prepare handover: (1) fix Target users quote & repeated `"To be confirmed"`; (2) make categories dynamically addable via `frameworks/*.json` with zero AI/engine code changes and category-agnostic agent instructions (tested with a temporary dummy category in tests only); (3) write `README.md`; (4) run tests, typecheck, build, commit locally; (5) check ALL commits for secrets & personal files (do not push); show full updated instructions and stop.
+
+### What was done (AI-assisted)
+- **Did NOT revert commit `6f483ac`** — reported exact files created/modified in `6f483ac` so Shubhangi can decide whether to keep or revert the 4 non-Technology framework files before teammates take over.
+- Verified **Target users quote** precision and single **`"To be confirmed"`** display were already fixed in `6f483ac`.
+- Made **`BriefReady agent instructions.txt` completely category-agnostic** (removed all hardcoded category/field lists; allowed category and field IDs are injected dynamically by `buildAgentPrompt` in `server/ai.ts`).
+- Replaced `test/instructions.test.ts` with 2 tests: verifies instructions do not hardcode any of the 5 category IDs & keep all required rules, and tests a **temporary dummy category** (`event-planning.json` in an OS temp dir, deleted in `finally`) end-to-end through `loadFrameworks` → `buildAgentPrompt` → `validateAiOutput` → `analyzeSources` with zero AI or engine code changes.
+- Created **`README.md`** covering local run, `AI_PROVIDER=fake` without Azure, adding a category via JSON, API contract, done vs left, team ownership from `PLAN.md`, and security/privacy rules.
+- Audited all commits in `git log` for secrets and personal files (no `.env`, no API keys/secrets, no Desktop personal files committed).
+
+
 
 
 
