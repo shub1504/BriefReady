@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildAgentPrompt } from "../server/ai.ts";
-import { analyzeSources, validateAiOutput } from "../server/engine.ts";
-import { loadFrameworks } from "../server/frameworks.ts";
-import type { Framework } from "../server/types.ts";
+import { buildAgentPrompt } from "../agent/ai.ts";
+import { analyzeSources, validateAiOutput } from "../backend/engine.ts";
+import { loadFrameworks } from "../backend/frameworks.ts";
+import type { Framework } from "../backend/types.ts";
 
 const instructions = readFileSync(
-  new URL("../BriefReady agent instructions.txt", import.meta.url),
+  new URL("../agent/instructions.txt", import.meta.url),
   "utf8",
 );
 
-test("BriefReady agent instructions.txt is category-agnostic and has no hardcoded field lists", () => {
+test("agent/instructions.txt is category-agnostic and has no hardcoded field lists", () => {
   // Instructions must NOT hardcode specific category IDs so teammates can add frameworks/ JSON only.
   assert.equal(/category:\s*"technology"/i.test(instructions), false);
   assert.equal(/category:\s*"creative-design"/i.test(instructions), false);
@@ -93,7 +93,7 @@ test("temporary dummy category JSON works with zero AI or engine code changes", 
     );
     assert.equal(validateAiOutput(hydratedExample, loaded).ok, true);
 
-    // 4. Full engine analysis works without touching server/ai.ts or server/engine.ts
+    // 4. Full engine analysis works without touching agent/ai.ts or backend/engine.ts
     const valid = validateAiOutput(
       {
         categories: ["event-planning"],

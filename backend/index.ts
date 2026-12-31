@@ -1,9 +1,10 @@
 import "./env.ts";
+import { createUploadRouter } from "./routes/upload.ts";
 import express from "express";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { getAiMode } from "./ai.ts";
+import { getAiMode } from "../agent/ai.ts";
 import { loadFrameworks } from "./frameworks.ts";
 import { createAnalyzeRouter } from "./routes/analyze.ts";
 
@@ -27,7 +28,7 @@ export function createApp() {
     next();
   });
 
-  app.use(express.json({ limit: "256kb" }));
+  app.use(express.json({ limit: "1mb" }));
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true });
@@ -45,6 +46,7 @@ export function createApp() {
     });
   });
 
+  app.use("/api", createUploadRouter());
   app.use("/api", createAnalyzeRouter(frameworks));
 
   app.use("/api", (_req, res) => {

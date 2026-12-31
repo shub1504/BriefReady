@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
-import { createApp } from "../server/index.ts";
+import { createApp } from "../backend/index.ts";
 
 // Always force fake AI in automated tests even when a local .env exists.
 process.env.AI_PROVIDER = "fake";

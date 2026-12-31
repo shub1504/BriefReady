@@ -9,6 +9,7 @@ export type AiPoint = {
 };
 
 export type ValidatedAiPoint = {
+  sourceId?: string;
   category: string;
   field: string;
   status: PointStatus;
@@ -23,6 +24,7 @@ export type AiOutput = {
 export type FieldCondition = {
   /** Regex pattern (case-insensitive) checked against masked source text */
   pattern: string;
+  exclude?: string;
 };
 
 export type FrameworkField = {
@@ -32,6 +34,8 @@ export type FrameworkField = {
   priority: 1 | 2 | 3;
   question: string;
   condition?: FieldCondition;
+  confirmed?: string;
+  unclear?: string;
 };
 
 export type SecurityRule = {
@@ -42,6 +46,8 @@ export type SecurityRule = {
 export type Framework = {
   category: string;
   label?: string;
+  detection?: { pattern: string; ignore?: string };
+  workflow?: { stage: string; goal: string }[];
   fields: FrameworkField[];
   security?: SecurityRule;
 };

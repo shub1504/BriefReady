@@ -1,17 +1,139 @@
 {
   "category": "creative-design",
   "label": "Creative & Design",
+  "detection": {
+    "pattern": "\\b(?:logos?|branding|brand identity|brand guidelines|packaging|posters?|flyers?|brochures?|banners?|illustrations?|business cards?|merch|label design|ui design|mockups?|visual identity|graphic design|design a (?:print|cover|menu))\\b",
+    "ignore": "\\b(?:(?:existing|provided|use our|supply our|provide our|attach our|we have a) (?:brand guidelines|branding|logos?))\\b"
+  },
+  "workflow": [
+    {
+      "stage": "Communication",
+      "goal": "Capture the brand and who the design should reach."
+    },
+    {
+      "stage": "Requirements",
+      "goal": "List assets, production constraints, due date and budget."
+    },
+    {
+      "stage": "Concept and moodboard",
+      "goal": "Agree on visual references and palette."
+    },
+    {
+      "stage": "Design",
+      "goal": "Decide how many directions to explore."
+    },
+    {
+      "stage": "Feedback and revisions",
+      "goal": "Plan review rounds and who gives feedback."
+    },
+    {
+      "stage": "Final handoff",
+      "goal": "Specify final formats, ownership and approval criteria."
+    }
+  ],
   "fields": [
-    { "id": "brand", "stage": "Communication", "label": "Brand name and tagline", "priority": 1, "question": "What is the brand name and tagline?" },
-    { "id": "deliverables", "stage": "Requirements", "label": "Deliverable items", "priority": 1, "question": "Which design items do you need?" },
-    { "id": "sizes", "stage": "Requirements", "label": "Sizes and materials", "priority": 1, "question": "What sizes, dimensions, or print materials are needed?" },
-    { "id": "deadline", "stage": "Requirements", "label": "Deadline", "priority": 2, "question": "By what date do you need the final designs?" },
-    { "id": "budget", "stage": "Requirements", "label": "Budget", "priority": 2, "question": "What is your budget?" },
-    { "id": "style", "stage": "Concept and moodboard", "label": "Style and references", "priority": 3, "question": "Do you have a style direction or reference examples?" },
-    { "id": "colours", "stage": "Concept and moodboard", "label": "Colours", "priority": 3, "question": "Which colours or brand palette should be used?" },
-    { "id": "concepts", "stage": "Design", "label": "Number of concepts", "priority": 2, "question": "How many initial concepts would you like to review?" },
-    { "id": "revisions", "stage": "Feedback and revisions", "label": "Revision rounds", "priority": 2, "question": "How many revision rounds should be included?" },
-    { "id": "formats", "stage": "Final handoff", "label": "File formats", "priority": 2, "question": "Which file formats do you need at handoff (for example PNG, SVG, PDF, print-ready)?" },
-    { "id": "done", "stage": "Final handoff", "label": "Definition of done", "priority": 1, "question": "What must be approved for you to call the design work complete?" }
+    {
+      "id": "brand",
+      "stage": "Communication",
+      "label": "Brand name and tagline",
+      "priority": 1,
+      "question": "What is the brand name and tagline?",
+      "confirmed": "\\b(?:(?:brand name is|brand is called|brand called) [^,.;\\n]{1,50})\\b"
+    },
+    {
+      "id": "audience",
+      "stage": "Communication",
+      "label": "Audience",
+      "priority": 2,
+      "question": "Who should the design appeal to?"
+    },
+    {
+      "id": "deliverables",
+      "stage": "Requirements",
+      "label": "Deliverable items",
+      "priority": 1,
+      "question": "Which design items do you need?",
+      "confirmed": "\\b(?:logo and packaging design|logo design|packaging design|brand identity|brand guidelines|logos?|packaging|posters?|flyers?|brochures?|banners?|business cards?|illustrations?|mockups?)\\b"
+    },
+    {
+      "id": "sizes",
+      "stage": "Requirements",
+      "label": "Sizes and materials",
+      "priority": 1,
+      "question": "What sizes, dimensions, or print materials are needed?",
+      "confirmed": "\\b(?:(?:\\d+\\s*[x×]\\s*\\d+\\s*(?:mm|cm|px|inches)?|a[0-6]))\\b",
+      "condition": {
+        "pattern": "\\b(?:print\\w*|packaging|posters?|flyers?|banners?|brochures?|business cards?|sizes?|dimensions?|px|mm|cm)\\b"
+      }
+    },
+    {
+      "id": "deadline",
+      "stage": "Requirements",
+      "label": "Deadline",
+      "priority": 2,
+      "question": "By what date do you need the final designs?"
+    },
+    {
+      "id": "budget",
+      "stage": "Requirements",
+      "label": "Budget",
+      "priority": 2,
+      "question": "What is your budget?"
+    },
+    {
+      "id": "style",
+      "stage": "Concept and moodboard",
+      "label": "Style and references",
+      "priority": 3,
+      "question": "Do you have a style direction or reference examples?",
+      "unclear": "\\b(?:modern|minimalist|minimal|vintage|bold|clean|playful|classic|premium)\\b"
+    },
+    {
+      "id": "colours",
+      "stage": "Concept and moodboard",
+      "label": "Colours",
+      "priority": 3,
+      "question": "Which colours or brand palette should be used?",
+      "confirmed": "\\b(?:black and white|pantone \\d+[a-z]?)\\b",
+      "unclear": "\\b(?:warm colou?rs|cool colou?rs|pastel colou?rs|dark theme)\\b"
+    },
+    {
+      "id": "concepts",
+      "stage": "Design",
+      "label": "Number of concepts",
+      "priority": 2,
+      "question": "How many initial concepts would you like to review?",
+      "confirmed": "\\b(?:(?:one|two|three|four|five|\\d+) (?:initial )?(?:concepts?|design directions?))\\b"
+    },
+    {
+      "id": "revisions",
+      "stage": "Feedback and revisions",
+      "label": "Revision rounds",
+      "priority": 2,
+      "question": "How many revision rounds should be included?",
+      "confirmed": "\\b(?:(?:one|two|three|four|five|\\d+) (?:revision rounds?|revisions?|rounds? of (?:feedback|revisions?)))\\b"
+    },
+    {
+      "id": "approver",
+      "stage": "Feedback and revisions",
+      "label": "Approver",
+      "priority": 2,
+      "question": "Who will consolidate feedback and approve the design?"
+    },
+    {
+      "id": "formats",
+      "stage": "Final handoff",
+      "label": "File formats",
+      "priority": 2,
+      "question": "Which file formats do you need at handoff (for example PNG, SVG, PDF, print-ready)?",
+      "confirmed": "\\b(?:svg|png|jpeg|jpg|pdf|eps|psd|print-ready|figma)\\b"
+    },
+    {
+      "id": "done",
+      "stage": "Final handoff",
+      "label": "Definition of done",
+      "priority": 1,
+      "question": "What must be approved for you to call the design work complete?"
+    }
   ]
 }

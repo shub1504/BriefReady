@@ -8,9 +8,9 @@
 - Never paste keys, passwords, client secrets, or connection strings into chat or commit them to Git.
 
 ## Team Ownership
-- **Shubhangi:** AI agent (`server/ai.ts`, `BriefReady agent instructions.txt`), backend (with Aryan), `frameworks/technology.json`
-- **Aryan Yadav:** Backend API & analysis logic (`server/`), `frameworks/writing-content.json`, `frameworks/media-production.json`
-- **Muskan Sharma:** Frontend screens (`src/`), `frameworks/creative-design.json`, `frameworks/marketing.json`
+- **Shubhangi:** AI agent (`agent/ai.ts`, `agent/instructions.txt`), backend (with Aryan), `frameworks/technology.json`
+- **Aryan Yadav:** Backend API & analysis logic (`backend/`), `frameworks/writing-content.json`, `frameworks/media-production.json`
+- **Muskan Sharma:** Frontend screens (`frontend/src/`), `frameworks/creative-design.json`, `frameworks/marketing.json`
 
 ## Environment Variables (`.env.example` — empty values only)
 - `FOUNDRY_PROJECT_ENDPOINT` — Microsoft Foundry project endpoint for `<your-foundry-resource>` / `<your-foundry-project>` (resource group `<your-resource-group>`, UAE North)
@@ -23,14 +23,14 @@
   - `AZURE_CLIENT_SECRET`
 - Local development uses `az login` via `DefaultAzureCredential` (no API keys).
 
-## AI Agent Integration (`server/ai.ts`)
+## AI Agent Integration (`agent/ai.ts`)
 - Package APIs: `@azure/ai-projects` (`AIProjectClient`) + `@azure/identity` (`DefaultAzureCredential`).
 - Invokes the Foundry prompt agent `briefready-analyst` through `openAIClient.responses.create(...)` with:
   - `agent_reference: { name: FOUNDRY_AGENT_NAME, type: "agent_reference" }`
   - `store: false` (no conversation history, no server-side response storage)
   - No API keys accepted by the agent
 - Exact parameter shapes (e.g., `max_output_tokens`, sync vs async `getOpenAIClient()`) will be verified against the installed `@azure/ai-projects` TypeScript types in Stage 4.
-- `BriefReady agent instructions.txt` will be stored in the repo, with a test verifying framework JSON category and field ids match it.
+- `agent/instructions.txt` will be stored in the repo, with a test verifying framework JSON category and field ids match it.
 
 ## Folder Structure (`briefready/`)
 ```text
@@ -43,8 +43,10 @@ briefready/
 ├── .node-version                  # Pins 26.15.1 for Render
 ├── package.json                   # Scripts: dev, build, start, test
 ├── tsconfig.json
-├── vite.config.ts                 # Proxies /api to Express during local dev
-├── index.html
+├── agent/                         # Server-side AI and document processing
+│   ├── ai.ts                      # Foundry and sample agents, validation and retry
+│   ├── instructions.txt           # Category-independent agent instructions
+│   └── uploads/                   # In-memory file extraction (Stage 5)
 │
 ├── frameworks/                    # Editable JSON (no code changes needed)
 │   ├── technology.json            # Shubhangi (Stage 2)
@@ -53,36 +55,45 @@ briefready/
 │   ├── creative-design.json       # Muskan (Stage 8)
 │   └── marketing.json             # Muskan (Stage 8)
 │
-├── server/                        # Backend (Node.js + Express)
+├── backend/                       # Backend (Node.js + Express)
 │   ├── index.ts                   # Express app, security headers, serves dist/
+│   ├── tsconfig.json              # Compiles backend and agent together
+│   ├── env.ts                     # Loads root .env
+│   ├── frameworks.ts              # Loads JSON definitions from frameworks/
 │   ├── routes/
 │   │   ├── auth.ts                # signup, login, logout, me, csrf
-│   │   ├── upload.ts              # In-memory PDF/DOCX/PPTX/ZIP extraction
+│   │   ├── upload.ts              # HTTP route for agent file processing
 │   │   └── analyze.ts             # /api/analyze & /api/reply (re-masks all input)
 │   ├── engine.ts                  # Quote check, frameworks, priorities, field keys
 │   ├── privacy.ts                 # PII detection & deterministic masking (phone/email)
-│   ├── ai.ts                      # ALL Azure model calls + JSON validation + 1 retry
 │   ├── db.ts                      # Azure SQL pool (short idle timeout for auto-pause)
 │   ├── auth.ts                    # Password hashing, sessions, CSRF, rate limit
 │   └── types.ts                   # Shared API/domain types
 │
-├── src/                           # Frontend (React + Vite + TypeScript)
-│   ├── main.tsx
-│   ├── App.tsx
-│   ├── api.ts                     # Typed fetch wrapper (attaches X-CSRF-Token)
-│   ├── components/
-│   │   ├── AuthForm.tsx
-│   │   ├── SourcePanel.tsx
-│   │   ├── CategoryChips.tsx
-│   │   ├── BriefView.tsx
-│   │   ├── ChecklistAndQuestions.tsx
-│   │   └── ReplyPanel.tsx
-│   └── styles.css
+├── frontend/                      # React + Vite + TypeScript
+│   ├── vite.config.ts             # Proxies /api to Express during local dev
+│   ├── index.html
+│   ├── public/
+│   └── src/
+│       ├── main.tsx
+│       ├── App.tsx
+│       ├── api.ts                 # Typed fetch wrapper (attaches X-CSRF-Token)
+│       ├── types.ts
+│       ├── components/
+│       │   ├── AuthForm.tsx       # Planned
+│       │   ├── SourcePanel.tsx
+│       │   ├── LineArt.tsx
+│       │   ├── BriefView.tsx
+│       │   ├── ChecklistAndQuestions.tsx
+│       │   └── ReplyPanel.tsx     # Planned
+│       └── styles.css
 │
 └── test/                          # All tests use fake AI (no cloud keys)
     ├── engine.test.ts
     ├── privacy.test.ts
     ├── ai.test.ts
+    ├── api.test.ts
+    ├── instructions.test.ts
     ├── upload.test.ts
     ├── auth.test.ts
     └── frameworks.test.ts
@@ -144,7 +155,7 @@ Standard error shape:
 | `POST /api/auth/logout` | Cookie | `X-CSRF-Token` | — | `{ "ok": true }` |
 | `GET /api/auth/me` | Cookie | No | — | `{ "user": { "id": 1, "email": "..." }, "csrfToken": "..." }` or `401` |
 | `GET /api/frameworks` | Cookie | No | — | `{ "frameworks": [{ "category": "technology", "label": "Technology", "fields": [...] }] }` |
-| `POST /api/upload` | Cookie | `X-CSRF-Token` | `multipart/form-data` (`files`) | `{ "sources": [{ "id": "src-1", "name": "brief.pdf", "text": "..." }], "warnings": [...] }` |
+| `POST /api/upload` | Cookie | `X-CSRF-Token` | `multipart/form-data` (`files`) | `{ "documents": [{ "id": "...", "name": "brief.pdf", "parts": [{ "label": "Page 1", "text": "..." }] }] }` |
 | `POST /api/analyze` | Cookie | `X-CSRF-Token` | `{ "sources": [{ "id": "s1", "name": "Pasted text", "text": "..." }], "categories"?: ["technology"] }` | Analysis response (below) |
 | `POST /api/reply` | Cookie | `X-CSRF-Token` | `{ "sources": [...], "replyText": "...", "categories": ["technology"], "currentBrief": [...], "userEditedFieldIds": ["technology:deadline"] }` | Analysis response (below) + `updatedFields: ["technology:features"]` |
 
@@ -201,11 +212,89 @@ Standard error shape:
 ```
 *(In Stage 3, `POST /api/analyze` uses a fake AI response so frontend work can proceed without Azure keys.)*
 
+## Next features | Proposed workflow
+
+Files, the review workspace and PDF/DOCX export are implemented. See README.md for current limits. Client forms and response storage remain proposals.
+
+**One project per analysis.** A user combines a message and files, reviews the draft, exports a client copy, and shares a questionnaire. The client submits answers through a link. The project owner reviews those answers before changing the brief.
+
+### 1. Files and folders
+
+- Add **Add files**, **Add folder**, and drag-and-drop to the request editor. Accept a folder tree or ZIP, individual files, pasted text, or a combination. Let the user analyze files without typing a message.
+- Preserve relative paths in the source list so two files called `brief.pdf` remain distinguishable. Give each source a unique ID. Show a preview, status and remove action per file. Make failed, skipped and partially readable files visible before analysis. Ask before processing a partial set.
+- First extraction milestone: text PDFs, DOCX, PPTX and TXT. Include the older binary DOC and PPT formats in a separate conversion milestone. Until supported, prompt users to save a modern copy. Flag scanned pages for OCR and locked files for an unlocked copy. Do not treat unreadable pages as empty requirements.
+- Use `backend/routes/upload.ts` for multipart intake and `agent/uploads/` for extraction. Check actual file type and enforce size, count, expanded archive size, extraction time and path limits. Reject nested archives and never run document macros. Keep files and extracted text temporary. Treat document contents as client data, never as agent instructions.
+- Feed extracted text into the existing `sources[]` analysis path. Keep filenames for display, use source IDs in model input, and preserve page, slide or paragraph references when available. Apply server masking and verify each quote against its source.
+- Text-only analysis accepts **20 sources and 10,000 characters combined**. Document mode accepts 300 passages and 100,000 characters. Start with a visible limit and let users select files or pages. For longer folders, split by document sections, analyze bounded batches and merge by category and field. Deduplicate repeated facts, retain evidence and flag contradictory values for review. Never silently truncate or label a partial analysis complete.
+
+**Acceptance check:** A pasted message, a PDF and a nested slide deck produce one brief. Selecting evidence opens the right location. Conflicting deadlines become a question. A corrupt file is named in the warning.
+
+### 2. Review after Analyze
+
+Show progress for reading files, analyzing the request and checking evidence. On success, focus the results and collapse the input into an editable **Sources** panel. Keep a clear way back to the request.
+
+| Area | What the user sees |
+| --- | --- |
+| Overview | Editable project title, short summary, source coverage, and how many decisions block work |
+| Draft brief | Plain-language sections with inline edits, filters for confirmed, unclear and missing details, and **Export brief** |
+| Deliverables | A checklist linked to the edited draft, with completion progress |
+| Questions | Editable questions grouped by what blocks work, what affects cost or timing, and what can wait. Include **Create client form** |
+| Evidence | A side panel on desktop or a full-screen view on mobile showing the selected passage and its source |
+
+Use the five frameworks to decide which sections appear. Keep manual edits distinct from confirmed facts. Flag outdated results if the input changes. Use the same current draft for the screen, checklist and export. Do not show a made-up confidence percentage.
+
+**Acceptance check:** A user can find a blocker, inspect its evidence, edit a deliverable and see the change in the checklist without losing work when switching views.
+
+### 3. Export a readable draft
+
+Place **Export brief** beside **Copy brief**. Show a preview, then offer PDF for sharing and DOCX for editing. Build both from the same structured draft, including the latest edits. Start with PDF. Include a title, date, draft label and clear section headings. Show open decisions once. Omit field keys, raw quotes, internal notes, technical priority codes and file paths. Preserve a sample label for simulated output.
+
+Example client copy for a hypothetical booking project
+
+> **Appointment booking website | Draft for review**
+>
+> **Project goal**
+>
+> Customers should be able to book an appointment and pay online.
+>
+> **What we’ll deliver**
+>
+> A booking page and an online payment option.
+>
+> **Timing and budget**
+>
+> You requested delivery within three weeks. We still need to agree on the start date and budget.
+>
+> **What we need from you**
+>
+> Which payment provider should we use? When should the three weeks begin?
+
+**Acceptance check:** The exported document matches the preview, handles long text and page breaks, and remains understandable without opening BriefReady. Missing details are never invented.
+
+### 4. Client forms and responses
+
+1. **Owner:** Select questions, edit wording, reorder, choose required fields, and preview the client view. Start with short text, long text, date, and choice fields. Offer “Not decided yet” where appropriate.
+2. **Publish:** Freeze that version of the questions and their field mappings. Generate a revocable, expiring link the owner can copy into email or chat. Later edits create a new version. The form exposes only the approved title, introduction and questions.
+3. **Client:** Open the mobile-friendly link without a BriefReady account, answer, review and submit. Show confirmation and prevent duplicate submissions on retry. Anyone with the link can respond, so do not imply verified identity.
+4. **Owner:** Sign in, open **Forms → Responses**, and see awaiting response, submitted, expired or revoked forms. Open a submission to see the time, original questions and answers. Keep submissions separate. A public link cannot read answers.
+5. **Later:** Offer a comparison with the current brief. Apply only answers the owner accepts, highlight conflicts and preserve manual edits. The initial release only needs submission and viewing.
+
+**Storage decision before implementation:** The baseline above limits SQL to authentication and prohibits stored replies. Returning to a submitted form requires an explicit exception. Proposed minimum storage is the owner ID, project label, form version, published questions and field mappings, link expiry and revocation state, submissions and timestamps. Do not persist raw uploads, extracted text or entire briefs for this feature. Explain retention to both parties, agree on a retention period and provide deletion. Protect owner routes with authentication and ownership checks. Use unguessable links, validate answers and rate-limit submissions. Do not log answer bodies or link credentials.
+
+**Acceptance check:** A client on a different device submits a form. The owner sees it after signing out and back in. Another owner cannot access it. Expired or revoked links reject new submissions. Real external sharing requires a reachable hosted service. Test locally with two browser profiles first.
+
+### Delivery order
+
+1. Build the review screen and common draft view using sample mode. Reuse this view for PDF export.
+2. Add file and folder selection, extraction and source tracing. Test mixed files, long requests, older formats and incomplete reads separately. Verify real document interpretation once Foundry access is available.
+3. Finish print-ready PDF export, then editable DOCX.
+4. Add owner accounts, agreed response storage and form publishing. Test submission and retrieval before public deployment. Keep automatic brief updates out of the first release.
+
 ## Stages
 1. Check tools, review existing folder, propose folder structure & API format, Azure quota check guide (**Done — awaiting build-window confirmation**)
 2. Engine, Technology framework (`orders?` bug fix included), `.gitignore`, and tests
 3. Interface using fake AI response
-4. Azure model integration (`server/ai.ts`, `.env.example`)
+4. Azure model integration (`agent/ai.ts`, `.env.example`)
 5. File upload (PDF, DOCX, PPTX, ZIP in memory)
 6. Database & login (Azure SQL free offer, bcrypt/Argon2, sessions, CSRF, rate limit)
 7. Deploy to Render (ask first!)

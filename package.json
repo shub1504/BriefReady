@@ -6,26 +6,39 @@
     "node": ">=24.0.0 <27.0.0"
   },
   "scripts": {
-    "dev": "vite",
-    "dev:server": "node --watch server/index.ts",
-    "build": "vite build && tsc -p tsconfig.server.json",
-    "start": "node dist-server/server/index.js",
+    "dev": "vite frontend",
+    "dev:server": "node --watch backend/index.ts",
+    "build": "vite build frontend && tsc -p backend/tsconfig.json",
+    "start": "node dist-server/backend/index.js",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts"
   },
   "dependencies": {
     "@azure/ai-projects": "2.12.0",
     "@azure/identity": "4.14.1",
+    "@fontsource-variable/dm-sans": "^6.0.2",
+    "cfb": "^1.2.2",
+    "docx": "^9.23.0",
     "dotenv": "18.0.10",
     "express": "^5.1.0",
+    "lucide-react": "^1.98.0",
+    "multer": "^2.5.0",
+    "pdfjs-dist": "^6.5.438",
+    "pdfmake": "^0.2.23",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "saxes": "^6.0.0",
+    "word-extractor": "^1.0.4",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.3",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.15.0",
+    "@types/pdfmake": "^0.2.13",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "@types/yauzl": "^3.4.0",
     "@vitejs/plugin-react": "^4.5.0",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"

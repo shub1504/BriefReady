@@ -1,6 +1,8 @@
 import { Router } from "express";
-import { AiError, runAnalysisAgent } from "../ai.ts";
-import { analyzeSources, validateAiOutput } from "../engine.ts";
+import { AiError } from "../../agent/ai.ts";
+import { analyzeBatches } from "../batches.ts";
+import { analyzeSources } from "../engine.ts";
+import { workflowReport } from "../workflows.ts";
 import { maskSources } from "../privacy.ts";
 import type { Framework, SourceInput } from "../types.ts";
 
@@ -23,9 +25,11 @@ export function createAnalyzeRouter(frameworks: Framework[]) {
         return;
       }
 
-      if (body.sources.length > MAX_SOURCES_COUNT) {
+      const maxCount = body.documents === true ? 300 : MAX_SOURCES_COUNT;
+      const maxChars = body.documents === true ? 100_000 : MAX_SOURCE_CHARS;
+      if (body.sources.length > maxCount) {
         res.status(400).json({
-          error: `Too many sources (maximum ${MAX_SOURCES_COUNT}).`,
+          error: `Too many sources (maximum ${maxCount}).`,
           code: "LIMIT_EXCEEDED",
         });
         return;
@@ -52,11 +56,15 @@ export function createAnalyzeRouter(frameworks: Framework[]) {
         totalChars += text.length;
         sources.push({
           id: (item as { id: string }).id.slice(0, 64),
-          name: (item as { name: string }).name.slice(0, 120),
+          name: (item as { name: string }).name.slice(0, 350),
           text,
         });
       }
 
+      if (new Set(sources.map(s => s.id)).size !== sources.length) {
+        res.status(400).json({ error: "Duplicate source IDs." });
+        return;
+      }
       if (totalChars === 0 || sources.every((s) => s.text.trim().length === 0)) {
         res.status(400).json({
           error: "Please paste a client request before clicking Analyze.",
@@ -65,9 +73,9 @@ export function createAnalyzeRouter(frameworks: Framework[]) {
         return;
       }
 
-      if (totalChars > MAX_SOURCE_CHARS) {
+      if (totalChars > maxChars) {
         res.status(413).json({
-          error: `Request text is too long (${totalChars} characters). Maximum allowed is ${MAX_SOURCE_CHARS} characters so we never silently cut off your text.`,
+          error: `Request text is too long (${totalChars} characters). Maximum allowed is ${maxChars} characters so we never silently cut off your text.`,
           code: "INPUT_TOO_LARGE",
         });
         return;
@@ -100,32 +108,21 @@ export function createAnalyzeRouter(frameworks: Framework[]) {
       // Server-side re-masking ALWAYS runs before calling the AI agent (never trusts client masking).
       const { maskedSources } = maskSources(sources);
 
-      const agentResult = await runAnalysisAgent({
-        maskedSources,
-        frameworks,
-        requestedCategories,
-      });
-
-      const validation = validateAiOutput(agentResult.rawOutput, frameworks);
-      if (!validation.ok) {
-        res.status(502).json({
-          error: "The analyzer returned an unexpected format. Your text is safe — please try again.",
-          code: "AI_INVALID_OUTPUT",
-        });
-        return;
-      }
+      const agentResult = await analyzeBatches(maskedSources, frameworks, requestedCategories);
 
       // analyzeSources masks again deterministically and verifies every quote strictly against the masked text.
       const analysis = analyzeSources({
         sources,
-        aiOutput: validation.data,
-        frameworks,
-        selectedCategories: requestedCategories,
-        preRejectedPoints: [...agentResult.rejectedPoints, ...validation.rejectedPoints],
+        aiOutput: agentResult.rawOutput,
+        frameworks: agentResult.plans.map(plan => plan.framework),
+        selectedCategories: agentResult.rawOutput.categories,
+        preRejectedPoints: agentResult.rejectedPoints,
       });
 
+      res.setHeader("Cache-Control", "no-store");
       res.json({
         ...analysis,
+        workflows: workflowReport(agentResult.plans, analysis),
         meta: agentResult.meta,
       });
     } catch (err) {

@@ -241,7 +241,7 @@ export function analyzeSources(params: {
     }
 
     // Match quote against individual masked sources so every quote carries its exact source.
-    const matchedSource = maskedSources.find((src) => quoteExists(src.text, point.quote));
+    const matchedSource = maskedSources.find((src) => (!point.sourceId || src.id === point.sourceId) && quoteExists(src.text, point.quote));
     if (!matchedSource) {
       rejectedQuotes.push({
         fieldKey: key,
@@ -280,6 +280,7 @@ export function analyzeSources(params: {
 
       const key = fieldKey(fw.category, f.id);
       const own = verified.filter((v) => v.category === fw.category && v.field === f.id);
+      const conflict = ["deadline", "budget"].includes(f.id) && new Set(own.map(v => normalise(v.quote.text))).size > 1;
       const confirmedQuotes = own
         .filter((v) => v.status === "confirmed")
         .map((v) => ({ ...v.quote, status: "confirmed" as const }));
@@ -288,14 +289,14 @@ export function analyzeSources(params: {
         .map((v) => ({ ...v.quote, status: "unclear" as const }));
 
       const status: BriefStatus =
-        unclearQuotes.length > 0
+        conflict || unclearQuotes.length > 0
           ? "unclear"
           : confirmedQuotes.length > 0
             ? "confirmed"
             : "missing";
 
       const allQuotes = [...confirmedQuotes, ...unclearQuotes];
-      const displayValue =
+      const displayValue = conflict ? "Conflicting details — to be confirmed" :
         status === "confirmed"
           ? confirmedQuotes.map((q) => q.text).join("; ")
           : confirmedQuotes.length > 0
@@ -324,9 +325,10 @@ export function analyzeSources(params: {
       });
 
       if (status !== "confirmed") {
-        const text =
-          unclearQuotes.length > 0
-            ? `You mentioned "${unclearQuotes.map((q) => q.text).join('", "')}". Can you say exactly what you mean?`
+        const text = conflict
+          ? `Which ${f.label.toLowerCase()} should we use? We found ${allQuotes.map(q => '“' + q.text + '”').join(" and ")}.`
+          : unclearQuotes.length > 0
+            ? `You mentioned "${unclearQuotes.map((q) => q.text).join('", "')}". ${f.question}`
             : f.question;
         questions.push({
           fieldKey: key,

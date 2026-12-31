@@ -1,21 +1,144 @@
 {
   "category": "technology",
   "label": "Technology",
+  "detection": {
+    "pattern": "\\b(?:web(?:site| app)(?:s|lication)?|mobile apps?|android apps?|ios apps?|software|dashboard|portal|landing pages?|e-?commerce|booking systems?|storefront|web development|saas|build (?:a |an )?(?:\\w+ ){0,2}(?:system|app|api|database)|(?:create|develop|need|make|want|design) (?:a |an |the |my |our )?(?:\\w+ ){0,2}(?:app|system))\\b",
+    "ignore": "\\b(?:(?:for|on|to|our existing|via) (?:our |the |my |an? )?(?:existing )?(?:website|web app|portal)|(?:our|the|my) website(?:'s)? (?:blog|copy|content))\\b"
+  },
+  "workflow": [
+    {
+      "stage": "Communication",
+      "goal": "Identify the product, who will use it and who approves it."
+    },
+    {
+      "stage": "Requirement analysis",
+      "goal": "Define screens, user actions, constraints, timeline and cost."
+    },
+    {
+      "stage": "Design and modelling",
+      "goal": "Set the visual direction and collect brand references."
+    },
+    {
+      "stage": "Construction",
+      "goal": "Identify required content, integrations and data access."
+    },
+    {
+      "stage": "Testing",
+      "goal": "Agree on the acceptance criteria."
+    },
+    {
+      "stage": "Deployment",
+      "goal": "Plan hosting, launch and ongoing support."
+    }
+  ],
   "fields": [
-    { "id": "goal", "stage": "Communication", "label": "Goal", "priority": 1, "question": "What should this product achieve?" },
-    { "id": "users", "stage": "Communication", "label": "Target users", "priority": 2, "question": "Who will use it?" },
-    { "id": "approver", "stage": "Communication", "label": "Approver", "priority": 2, "question": "Who gives final approval?" },
-    { "id": "pages", "stage": "Requirement analysis", "label": "Pages or screens", "priority": 1, "question": "Which pages or screens do you need?" },
-    { "id": "features", "stage": "Requirement analysis", "label": "Features", "priority": 1, "question": "What should users be able to do?" },
-    { "id": "constraints", "stage": "Requirement analysis", "label": "Constraints", "priority": 2, "question": "Is there anything we must use or avoid?" },
-    { "id": "deadline", "stage": "Requirement analysis", "label": "Deadline", "priority": 2, "question": "By what date do you need it?" },
-    { "id": "budget", "stage": "Requirement analysis", "label": "Budget", "priority": 2, "question": "What is your budget?" },
-    { "id": "style", "stage": "Design and modelling", "label": "Style and branding", "priority": 3, "question": "Do you have a logo, colours or reference examples?" },
-    { "id": "content", "stage": "Construction", "label": "Content and material", "priority": 2, "question": "Who will provide text and images?" },
-    { "id": "integrations", "stage": "Construction", "label": "Integrations", "priority": 2, "question": "Must it connect to any other service, such as payments?" },
-    { "id": "done", "stage": "Testing", "label": "Definition of done", "priority": 1, "question": "What must work for you to call it complete?" },
-    { "id": "hosting", "stage": "Deployment", "label": "Hosting and domain", "priority": 2, "question": "Who will arrange and pay for hosting and the domain?" },
-    { "id": "maintenance", "stage": "Deployment", "label": "Handover and maintenance", "priority": 3, "question": "Who will maintain it after launch?" }
+    {
+      "id": "goal",
+      "stage": "Communication",
+      "label": "Goal",
+      "priority": 1,
+      "question": "What should this product achieve?",
+      "confirmed": "\\b(?:booking system|web app(?:lication)?|mobile app|brochure website|portfolio site|(?:e-?commerce |booking )?website|software|portal|dashboard|system|landing page|storefront|saas|android app|ios app)\\b"
+    },
+    {
+      "id": "users",
+      "stage": "Communication",
+      "label": "Target users",
+      "priority": 2,
+      "question": "Who will use it?"
+    },
+    {
+      "id": "approver",
+      "stage": "Communication",
+      "label": "Approver",
+      "priority": 2,
+      "question": "Who gives final approval?",
+      "confirmed": "\\b(?:[A-Z][a-z]+ (?:will give final approval|approves the launch))\\b"
+    },
+    {
+      "id": "pages",
+      "stage": "Requirement analysis",
+      "label": "Pages or screens",
+      "priority": 1,
+      "question": "Which pages or screens do you need?",
+      "unclear": "\\b(?:homepage|landing page|dashboard|admin panel|menu|profile page|checkout page|static page)\\b"
+    },
+    {
+      "id": "features",
+      "stage": "Requirement analysis",
+      "label": "Features",
+      "priority": 1,
+      "question": "What should users be able to do?",
+      "confirmed": "\\b(?:see menu|order from it|place an order|book appointments|track progress|export reports|pay online|upload files|reset passwords|filter products)\\b",
+      "unclear": "\\b(?:delie?very tracking|real-time sync|smart recommendations|notifications)\\b"
+    },
+    {
+      "id": "constraints",
+      "stage": "Requirement analysis",
+      "label": "Constraints",
+      "priority": 2,
+      "question": "Is there anything we must use or avoid?",
+      "confirmed": "\\b(?:must use [^.,;\\n]{2,55}|must support [^.,;\\n]{2,55})\\b"
+    },
+    {
+      "id": "deadline",
+      "stage": "Requirement analysis",
+      "label": "Deadline",
+      "priority": 2,
+      "question": "By what date do you need it?"
+    },
+    {
+      "id": "budget",
+      "stage": "Requirement analysis",
+      "label": "Budget",
+      "priority": 2,
+      "question": "What is your budget?"
+    },
+    {
+      "id": "style",
+      "stage": "Design and modelling",
+      "label": "Style and branding",
+      "priority": 3,
+      "question": "Do you have a logo, colours or reference examples?",
+      "unclear": "\\b(?:simple|modern|clean|minimal|warm colours)\\b"
+    },
+    {
+      "id": "content",
+      "stage": "Construction",
+      "label": "Content and material",
+      "priority": 2,
+      "question": "Who will provide text and images?"
+    },
+    {
+      "id": "integrations",
+      "stage": "Construction",
+      "label": "Integrations",
+      "priority": 2,
+      "question": "Must it connect to any other service, such as payments?",
+      "confirmed": "\\b(?:stripe|razorpay|paypal|shopify|google maps|salesforce|mailchimp)\\b"
+    },
+    {
+      "id": "done",
+      "stage": "Testing",
+      "label": "Definition of done",
+      "priority": 1,
+      "question": "What must work for you to call it complete?"
+    },
+    {
+      "id": "hosting",
+      "stage": "Deployment",
+      "label": "Hosting and domain",
+      "priority": 2,
+      "question": "Who will arrange and pay for hosting and the domain?",
+      "confirmed": "\\b(?:aws|azure|vercel|netlify|digitalocean)\\b"
+    },
+    {
+      "id": "maintenance",
+      "stage": "Deployment",
+      "label": "Handover and maintenance",
+      "priority": 3,
+      "question": "Who will maintain it after launch?"
+    }
   ],
   "security": {
     "pattern": "\\b(log ?in|sign ?up|passwords?|pay(ment)?s?|checkout|personal (data|info(rmation)?)|deliver(y|ies)|contact form|enquiry|inquiry|upload|admin)\\b|(?<!\\bin\\s)(?<!\\balphabetical\\s)(?<!\\bchronological\\s)(?<!\\breverse\\s)(?<!\\bsort\\s)(?<!\\bout of\\s)\\border(ing|s)?\\b(?!\\s+(to|for|of)\\b)",

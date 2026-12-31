@@ -2,10 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { buildAgentPrompt, estimateTokens, runFakeAnalysisAgent } from "../server/ai.ts";
-import { analyzeSources } from "../server/engine.ts";
-import { loadFrameworks } from "../server/frameworks.ts";
-import { maskSources } from "../server/privacy.ts";
+import { fileURLToPath } from "node:url";
+import { buildAgentPrompt, estimateTokens, runFakeAnalysisAgent } from "../agent/ai.ts";
+import { analyzeSources } from "../backend/engine.ts";
+import { loadFrameworks } from "../backend/frameworks.ts";
+import { maskSources } from "../backend/privacy.ts";
 
 const frameworks = loadFrameworks();
 
@@ -34,8 +35,8 @@ test("all 5 category frameworks load cleanly", () => {
   ]);
 });
 
-test("no bakery-specific logic exists anywhere in server/", () => {
-  const serverDir = new URL("../server/", import.meta.url);
+test("no bakery-specific logic exists in backend/ or agent/", () => {
+  const backendDir = new URL("../backend/", import.meta.url);
   function scan(dirPath: string) {
     for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
       const full = path.join(dirPath, entry.name);
@@ -51,7 +52,8 @@ test("no bakery-specific logic exists anywhere in server/", () => {
       }
     }
   }
-  scan(path.resolve(serverDir.pathname.replace(/^\/([A-Za-z]:)/, "$1")));
+  scan(fileURLToPath(backendDir));
+  scan(fileURLToPath(new URL("../agent/", import.meta.url)));
 });
 
 test("video editing request detects media-production and includes conditional subtitle fields only", async () => {

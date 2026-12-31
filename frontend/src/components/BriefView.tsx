@@ -3,6 +3,8 @@ import type { BriefItem, VerifiedQuote } from "../types.ts";
 
 type Props = {
   brief: BriefItem[];
+  filter: BriefItem["status"] | "all";
+  setFilter: (value: BriefItem["status"] | "all") => void;
   categoryLabels: Record<string, string>;
   edits: Record<string, string>;
   onEdit: (fieldKey: string, value: string) => void;
@@ -44,13 +46,17 @@ function formatBriefText(
   return lines.join("\n").trim();
 }
 
-export function BriefView({ brief, categoryLabels, edits, onEdit, onSelectQuote }: Props) {
+export function BriefView({ filter, setFilter, brief, categoryLabels, edits, onEdit, onSelectQuote }: Props) {
   const [copied, setCopied] = useState(false);
+  const counts = { confirmed: 0, unclear: 0, missing: 0 };
+  for (const item of brief) counts[item.status]++;
+  const statuses = Object.keys(counts) as BriefItem["status"][];
 
   const multiCat = new Set(brief.map((b) => b.category)).size > 1;
   const stageOrder: string[] = [];
   const grouped = new Map<string, BriefItem[]>();
   for (const item of brief) {
+    if (filter !== "all" && item.status !== filter) continue;
     const groupTitle = multiCat
       ? `${categoryLabels[item.category] ?? item.category} — ${item.stage}`
       : item.stage;
@@ -74,15 +80,29 @@ export function BriefView({ brief, categoryLabels, edits, onEdit, onSelectQuote 
   return (
     <section className="panel" aria-labelledby="brief-heading">
       <div className="panel-header">
-        <h2 id="brief-heading">Draft Brief</h2>
+        <h2 id="brief-heading">Draft brief</h2>
         <button type="button" className="btn-secondary btn-sm" onClick={handleCopy}>
-          {copied ? "Copied!" : "Copy Brief"}
+          {copied ? "Copied!" : "Copy brief"}
         </button>
       </div>
 
+      <div className="summary" role="group" aria-label="Brief status">
+        <div className="summary-bar" aria-hidden="true">
+          {statuses.filter(status => counts[status] > 0).map(status => (
+            <span key={status} className={`badge-${status}`} style={{ flex: counts[status] }} />
+          ))}
+        </div>
+        <div className="summary-labels">
+          <button aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All {brief.length}</button>
+          {statuses.map(status => (
+            <button key={status} aria-pressed={filter === status} onClick={() => setFilter(status)}><span className={`badge-${status}`}>{counts[status]} {STATUS_LABELS[status]}</span></button>
+          ))}
+        </div>
+      </div>
+      {!stageOrder.length && <p>No fields match this filter.</p>}
       {stageOrder.map((stage) => (
-        <div key={stage} className="stage-group">
-          <h3 className="stage-title">{stage}</h3>
+        <details open key={stage} className="stage-group">
+          <summary className="stage-title">{stage} · {grouped.get(stage)!.length}</summary>
           <div className="brief-list">
             {grouped.get(stage)!.map((item) => {
               const isEdited = edits[item.fieldKey] !== undefined;
@@ -115,7 +135,7 @@ export function BriefView({ brief, categoryLabels, edits, onEdit, onSelectQuote 
 
                   {confirmedQuotes.length > 0 && (
                     <div className="quote-section">
-                      <div className="quote-group-label">Confirmed quote(s):</div>
+                      <div className="quote-group-label">Source evidence</div>
                       <ul className="quote-list">
                         {confirmedQuotes.map((q, i) => (
                           <li key={`${item.fieldKey}-c-${i}`}>
@@ -134,7 +154,7 @@ export function BriefView({ brief, categoryLabels, edits, onEdit, onSelectQuote 
 
                   {unclearQuotes.length > 0 && (
                     <div className="quote-section">
-                      <div className="quote-group-label">Unclear quote(s):</div>
+                      <div className="quote-group-label">Needs clarification</div>
                       <ul className="quote-list">
                         {unclearQuotes.map((q, i) => (
                           <li key={`${item.fieldKey}-u-${i}`}>
@@ -154,7 +174,7 @@ export function BriefView({ brief, categoryLabels, edits, onEdit, onSelectQuote 
               );
             })}
           </div>
-        </div>
+        </details>
       ))}
     </section>
   );

@@ -1,28 +1,140 @@
 {
   "category": "writing-content",
   "label": "Writing & Content",
+  "detection": {
+    "pattern": "\\b(?:blogs?|blog posts?|articles?|copywriting|copywriter|write (?:our |the |a )?(?:copy|content|posts?|captions?|pages?)|website copy|content writing|newsletters?|email sequences?|white ?papers?|case stud(?:y|ies)|scripts?|ghostwrit\\w*|essays?|guides?|seo (?:content|writing|copy)|product descriptions?)\\b"
+  },
+  "workflow": [
+    {
+      "stage": "Requirements",
+      "goal": "Define the content format, quantity, budget and deadline."
+    },
+    {
+      "stage": "Research",
+      "goal": "Gather source material and SEO needs when relevant."
+    },
+    {
+      "stage": "Outline",
+      "goal": "Agree on topics, audience and intent."
+    },
+    {
+      "stage": "Draft",
+      "goal": "Set length and tone for each piece."
+    },
+    {
+      "stage": "Revisions",
+      "goal": "Agree on acceptance criteria and revision rounds."
+    },
+    {
+      "stage": "Delivery",
+      "goal": "Assign publishing, schedule and site access when requested."
+    }
+  ],
   "fields": [
-    { "id": "deadline", "stage": "Requirements", "label": "Deadline", "priority": 1, "question": "By what date do you need the content?" },
-    { "id": "count", "stage": "Requirements", "label": "Number of pieces", "priority": 1, "question": "How many pieces of content do you need?" },
+    {
+      "id": "deadline",
+      "stage": "Requirements",
+      "label": "Deadline",
+      "priority": 1,
+      "question": "By what date do you need the content?"
+    },
+    {
+      "id": "count",
+      "stage": "Requirements",
+      "label": "Number of pieces",
+      "priority": 1,
+      "question": "How many pieces of content do you need?",
+      "confirmed": "\\b(?:(?:one|two|three|four|five|six|ten|\\d+)\\s+(?:seo-friendly\\s+)?(?:blog posts?|articles?|newsletters?|guides?|pages?|scripts?|product descriptions?))\\b"
+    },
+    {
+      "id": "format",
+      "stage": "Requirements",
+      "label": "Content format",
+      "priority": 1,
+      "question": "What type of content should we write?",
+      "confirmed": "\\b(?:blog posts?|blogs?|articles?|newsletters?|guides?|case studies|white ?papers?|scripts?|product descriptions?|website copy|email sequences?)\\b"
+    },
+    {
+      "id": "budget",
+      "stage": "Requirements",
+      "label": "Budget",
+      "priority": 2,
+      "question": "What budget is available for writing?"
+    },
     {
       "id": "seo_keywords",
       "stage": "Research",
       "label": "Keywords and who researches them",
       "priority": 2,
       "question": "Which SEO keywords should be targeted, and who will research them?",
-      "condition": { "pattern": "\\b(seo|search engine|keywords?|organic search|ranking)\\b" }
+      "condition": {
+        "pattern": "\\b(seo|search engine|keywords?|organic search|ranking)\\b",
+        "exclude": "\\b(?:no|without)\\s+seo\\b"
+      }
     },
-    { "id": "topic", "stage": "Outline", "label": "Topic", "priority": 1, "question": "What specific topics should each piece cover?" },
-    { "id": "audience", "stage": "Outline", "label": "Audience", "priority": 1, "question": "Who is the target reader?" },
-    { "id": "length", "stage": "Draft", "label": "Length", "priority": 2, "question": "What is the target word count or length per piece?" },
-    { "id": "approval", "stage": "Revisions", "label": "Approval criteria", "priority": 1, "question": "What criteria must the content meet to be approved?" },
+    {
+      "id": "references",
+      "stage": "Research",
+      "label": "Reference material",
+      "priority": 3,
+      "question": "Are there sources or examples the writer should use?"
+    },
+    {
+      "id": "topic",
+      "stage": "Outline",
+      "label": "Topic",
+      "priority": 1,
+      "question": "What specific topics should each piece cover?",
+      "confirmed": "\\b(?:about\\s+[^.,;\\n]{1,90}?(?= for | in a | with |[.,;\\n]|$))\\b"
+    },
+    {
+      "id": "audience",
+      "stage": "Outline",
+      "label": "Audience",
+      "priority": 1,
+      "question": "Who is the target reader?"
+    },
+    {
+      "id": "length",
+      "stage": "Draft",
+      "label": "Length",
+      "priority": 2,
+      "question": "What is the target word count or length per piece?",
+      "confirmed": "\\b(?:\\d[\\d,]*[- ]words?)\\b"
+    },
+    {
+      "id": "tone",
+      "stage": "Draft",
+      "label": "Tone of voice",
+      "priority": 2,
+      "question": "How should the writing sound to readers?",
+      "confirmed": "\\b(?:conversational|informal|formal|friendly tone|professional tone|technical tone)\\b"
+    },
+    {
+      "id": "approval",
+      "stage": "Revisions",
+      "label": "Approval criteria",
+      "priority": 1,
+      "question": "What criteria must the content meet to be approved?"
+    },
+    {
+      "id": "revisions",
+      "stage": "Revisions",
+      "label": "Revision rounds",
+      "priority": 3,
+      "question": "How many rounds of revisions are needed?",
+      "confirmed": "\\b(?:(?:one|two|three|four|five|\\d+) (?:revision rounds?|revisions?|rounds? of revisions?))\\b"
+    },
     {
       "id": "site_access",
       "stage": "Delivery",
       "label": "Site access",
       "priority": 2,
       "question": "How will access to the website or CMS be provided for publishing?",
-      "condition": { "pattern": "\\b(publish(ing)?|upload (to|on)|wordpress|cms|post (it |them )?(to|on))\\b" }
+      "condition": {
+        "pattern": "\\b(publish(ing)?|upload (to|on)|wordpress|cms|post (it |them )?(to|on))\\b",
+        "exclude": "\\b(?:no publishing|do not publish|don't publish|drafts? only)\\b"
+      }
     },
     {
       "id": "schedule",
@@ -30,7 +142,11 @@
       "label": "Schedule",
       "priority": 2,
       "question": "What is the publishing schedule?",
-      "condition": { "pattern": "\\b(publish(ing)?|upload (to|on)|wordpress|cms|post (it |them )?(to|on))\\b" }
+      "condition": {
+        "pattern": "\\b(publish(ing)?|upload (to|on)|wordpress|cms|post (it |them )?(to|on))\\b",
+        "exclude": "\\b(?:no publishing|do not publish|don't publish|drafts? only)\\b"
+      },
+      "confirmed": "\\b(?:every (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|publish (?:weekly|daily|monthly))\\b"
     },
     {
       "id": "publishing_owner",
@@ -38,7 +154,10 @@
       "label": "Publishing owner",
       "priority": 2,
       "question": "Who is responsible for publishing the finished pieces?",
-      "condition": { "pattern": "\\b(publish(ing)?|upload (to|on)|wordpress|cms|post (it |them )?(to|on))\\b" }
+      "condition": {
+        "pattern": "\\b(publish(ing)?|upload (to|on)|wordpress|cms|post (it |them )?(to|on))\\b",
+        "exclude": "\\b(?:no publishing|do not publish|don't publish|drafts? only)\\b"
+      }
     }
   ]
 }

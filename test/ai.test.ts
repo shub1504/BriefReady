@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AiError, buildAgentPrompt, runFoundryAgent } from "../server/ai.ts";
-import type { Framework, MaskedSource } from "../server/types.ts";
+import { AiError, buildAgentPrompt, runFoundryAgent } from "../agent/ai.ts";
+import type { Framework, MaskedSource } from "../backend/types.ts";
 
 const tech: Framework = JSON.parse(
   readFileSync(new URL("../frameworks/technology.json", import.meta.url), "utf8"),

@@ -1,17 +1,131 @@
 {
   "category": "marketing",
   "label": "Marketing",
+  "detection": {
+    "pattern": "\\b(?:marketing|promot(?:e|ing|ion)|campaigns?|advertis(?:e|ing|ement)|ads?|lead gen(?:eration)?|grow (?:our )?(?:followers|traffic)|increase sales|brand awareness|social media (?:management|strategy|promotion)|manage (?:our )?social media)\\b"
+  },
+  "workflow": [
+    {
+      "stage": "Communication",
+      "goal": "Identify the offer or business to promote."
+    },
+    {
+      "stage": "Goals and audience",
+      "goal": "Define the measurable result, audience and location."
+    },
+    {
+      "stage": "Strategy and channels",
+      "goal": "Choose platforms, spend and paid or organic strategy."
+    },
+    {
+      "stage": "Content creation",
+      "goal": "Confirm where creative assets and offers will come from."
+    },
+    {
+      "stage": "Campaign launch",
+      "goal": "Set launch dates, account permissions and approval owners."
+    },
+    {
+      "stage": "Tracking and reporting",
+      "goal": "Decide how and when performance will be reported."
+    }
+  ],
   "fields": [
-    { "id": "product", "stage": "Communication", "label": "Product or business promoted", "priority": 1, "question": "Which product, service, or business is being promoted?" },
-    { "id": "target", "stage": "Goals and audience", "label": "Success target", "priority": 1, "question": "What measurable result would make this campaign successful?" },
-    { "id": "audience", "stage": "Goals and audience", "label": "Audience and location", "priority": 1, "question": "Who is the target audience, and in which location?" },
-    { "id": "platforms", "stage": "Strategy and channels", "label": "Platforms", "priority": 1, "question": "Which platforms or channels should the campaign run on?" },
-    { "id": "budget", "stage": "Strategy and channels", "label": "Budget and ad spend", "priority": 1, "question": "What is the total budget and ad spend?" },
-    { "id": "paid_or_organic", "stage": "Strategy and channels", "label": "Paid or organic", "priority": 2, "question": "Should this be paid ads, organic content, or both?" },
-    { "id": "content", "stage": "Content creation", "label": "Content and offers provider", "priority": 2, "question": "Who will provide the copy, visuals, and offers?" },
-    { "id": "dates", "stage": "Campaign launch", "label": "Start and end dates", "priority": 2, "question": "What are the campaign start and end dates?" },
-    { "id": "access", "stage": "Campaign launch", "label": "Account access", "priority": 2, "question": "How will access to ad or social accounts be shared?" },
-    { "id": "approval", "stage": "Campaign launch", "label": "Approval process", "priority": 2, "question": "Who approves posts and ads before launch?" },
-    { "id": "reporting", "stage": "Tracking and reporting", "label": "Report frequency", "priority": 3, "question": "How often would you like performance reports?" }
+    {
+      "id": "product",
+      "stage": "Communication",
+      "label": "Product or business promoted",
+      "priority": 1,
+      "question": "Which product, service, or business is being promoted?",
+      "confirmed": "\\b(?:(?:promote|advertise) (?:our |my |the |a )?[^.,;\\n]{1,55}?(?= on | to | for | with |[.,;\\n]|$))\\b"
+    },
+    {
+      "id": "target",
+      "stage": "Goals and audience",
+      "label": "Success target",
+      "priority": 1,
+      "question": "What measurable result would make this campaign successful?",
+      "confirmed": "\\b(?:\\d+(?:,\\d+)* (?:new )?(?:leads|orders|sales|signups|followers|subscribers))\\b",
+      "unclear": "\\b(?:get more orders|get more leads|increase sales|boost traffic|brand awareness|grow followers)\\b"
+    },
+    {
+      "id": "audience",
+      "stage": "Goals and audience",
+      "label": "Target audience",
+      "priority": 1,
+      "question": "Who should the campaign reach?"
+    },
+    {
+      "id": "location",
+      "stage": "Goals and audience",
+      "label": "Target location",
+      "priority": 2,
+      "question": "Which regions or cities should we reach?"
+    },
+    {
+      "id": "platforms",
+      "stage": "Strategy and channels",
+      "label": "Platforms",
+      "priority": 1,
+      "question": "Which platforms or channels should the campaign run on?",
+      "confirmed": "\\b(?:instagram|facebook|linkedin|youtube|google ads|tiktok|email marketing|meta ads)\\b",
+      "unclear": "\\b(?:social media)\\b"
+    },
+    {
+      "id": "budget",
+      "stage": "Strategy and channels",
+      "label": "Budget and ad spend",
+      "priority": 1,
+      "question": "What is the total budget and ad spend?"
+    },
+    {
+      "id": "paid_or_organic",
+      "stage": "Strategy and channels",
+      "label": "Paid or organic",
+      "priority": 2,
+      "question": "Should this be paid ads, organic content, or both?",
+      "confirmed": "\\b(?:paid ads|organic content|organic only|paid and organic|paid only)\\b"
+    },
+    {
+      "id": "content",
+      "stage": "Content creation",
+      "label": "Content and offers provider",
+      "priority": 2,
+      "question": "Who will provide the copy, visuals, and offers?"
+    },
+    {
+      "id": "dates",
+      "stage": "Campaign launch",
+      "label": "Start and end dates",
+      "priority": 2,
+      "question": "What are the campaign start and end dates?",
+      "confirmed": "\\b(?:from \\d{4}-\\d\\d-\\d\\d to \\d{4}-\\d\\d-\\d\\d)\\b"
+    },
+    {
+      "id": "access",
+      "stage": "Campaign launch",
+      "label": "Account access",
+      "priority": 2,
+      "question": "How will access to ad or social accounts be shared?",
+      "condition": {
+        "pattern": "\\b(?:manage|run|launch|access|ads?|post(?:ing)?|publish|placement)\\b",
+        "exclude": "\\b(?:strategy only|no access)\\b"
+      }
+    },
+    {
+      "id": "approval",
+      "stage": "Campaign launch",
+      "label": "Approval process",
+      "priority": 2,
+      "question": "Who approves posts and ads before launch?"
+    },
+    {
+      "id": "reporting",
+      "stage": "Tracking and reporting",
+      "label": "Report frequency",
+      "priority": 3,
+      "question": "How often would you like performance reports?",
+      "confirmed": "\\b(?:weekly reports?|monthly reports?|daily reports?|report weekly|report monthly)\\b"
+    }
   ]
 }

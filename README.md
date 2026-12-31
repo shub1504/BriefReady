@@ -1,152 +1,265 @@
-# BriefReady (Team Codetrix)
+# BriefReady
 
-BriefReady turns vague client requests into:
-1. An editable **draft brief** grouped by stage (with **Confirmed**, **Unclear**, and **Missing** statuses, keeping **To be confirmed** visible).
-2. A **deliverables checklist** synced to the brief.
-3. A **priority-ordered list of client questions** (P1 → P2 → P3, first 7 visible and the rest under **More**).
+**Team Codetrix** · React, Vite, TypeScript, Node.js and Express
 
-Quotes must appear as whole words inside the **server-masked** source text before a point can be marked **Confirmed**. BriefReady does not invent requirements, dates, budgets, or features.
+BriefReady turns a client message or a folder of project documents into an editable brief, a checklist and questions to ask the client. Each category has its own collection stages. A website and a video in the same request can have separate requirements, evidence and deadlines.
 
----
+[Run locally](#run-locally) · [Use the workspace](#use-the-workspace) · [Category workflows](#category-workflows) · [Document limits](#document-limits) · [API](#api) · [Development](#development)
 
-## Team Ownership (from `PLAN.md`)
+## Run locally
 
-- **Shubhangi:** AI agent (`server/ai.ts`, `BriefReady agent instructions.txt`), backend baseline (with Aryan), `frameworks/technology.json`
-- **Aryan Yadav:** Backend API & analysis logic (`server/`), `frameworks/writing-content.json`, `frameworks/media-production.json`
-- **Muskan Sharma:** Frontend screens (`src/`), `frameworks/creative-design.json`, `frameworks/marketing.json`
+Run commands from the repository root. Use Node.js 24–26 with npm. The repository pins Node 26.15.1 in [.node-version](.node-version). On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
 
----
+### Sample mode
 
-## Requirements
-
-- **Node.js `26.15.1`** (pinned in `.node-version`; `engines`: `>=24.0.0 <27.0.0`)
-- On Windows PowerShell, use **`npm.cmd`** if `npm.ps1` is blocked by execution policy.
-- Optional (only for live Foundry calls): Azure CLI (`az login`) and access to the `briefready-analyst` prompt agent (`<your-foundry-resource>` / `<your-foundry-project>`, resource group `<your-resource-group>`, UAE North).
-
----
-
-## How to Run Locally
+No subscription, credentials or environment file is needed. Set the provider explicitly if a local `.env` already contains Foundry settings.
 
 ```powershell
-# 1. Install dependencies
-npm.cmd install
-
-# 2. Run automated tests (uses fake AI, no Azure access needed)
-npm.cmd test
-
-# 3. Typecheck
-npm.cmd run typecheck
-
-# 4. Build frontend (dist/) + backend (dist-server/)
+npm.cmd ci
+$env:AI_PROVIDER = "fake"
 npm.cmd run build
-
-# 5. Start the app (serves UI + /api on http://localhost:3001)
 npm.cmd start
 ```
 
-For hot-reloading UI development, run the backend (`npm.cmd run dev:server`) and Vite (`npm.cmd run dev`) in two terminals (`vite.config.ts` proxies `/api` to port `3001`).
+Open [localhost:3001](http://localhost:3001). The **Sample mode** badge identifies the local rule-based analyzer. For a second preview, set `$env:PORT = "3002"` before starting. On macOS or Linux use `npm` and `export AI_PROVIDER=fake`.
 
----
+**Try this request**
 
-## Running Without Azure Access (`AI_PROVIDER=fake`)
+> Design a logo in SVG within 2 weeks. Build a booking website where customers can book appointments and pay online within 5 weeks.
 
-You do **not** need Azure credentials or a Foundry endpoint to develop or test locally.
+Expect **Creative & Design** and **Technology**. Expand each category on the overview and check the two deadlines. The website should also prompt a question about protecting customer data. Try editing the goal in the draft and opening **Export brief** to see how your edit appears.
 
-1. Copy `.env.example` to `.env` (`.env` is git-ignored):
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-2. Set `AI_PROVIDER=fake` in your environment (or leave `FOUNDRY_PROJECT_ENDPOINT` and `FOUNDRY_AGENT_NAME` empty):
-   ```powershell
-   $env:AI_PROVIDER="fake"
-   npm.cmd start
-   ```
-3. The UI displays a blue **Sample data (Fake AI)** banner so fake results are never mistaken for live agent output.
+### Microsoft Foundry mode
 
-To use the live Microsoft Foundry agent locally, run `az login`, fill in `FOUNDRY_PROJECT_ENDPOINT` and `FOUNDRY_AGENT_NAME` in `.env` (never commit `.env`), unset `AI_PROVIDER=fake`, and run `npm.cmd start`. No API keys are used — authentication uses `DefaultAzureCredential` with `store: false`.
+1. Use an account with permission to invoke the existing project agent. If a teammate owns the project, ask them to grant project access to your own identity.
+2. Start from [.env.example](.env.example) if you do not have a root `.env`. Set `FOUNDRY_PROJECT_ENDPOINT` and `FOUNDRY_AGENT_NAME`. The existing agent is named `briefready-analyst`.
+3. For local Azure CLI authentication, sign in with `az login` in the appropriate tenant. The backend uses `DefaultAzureCredential`. The optional tenant, client and secret variables in the template support an authorized service identity.
+4. Remove the sample override from both the environment and `.env`. In PowerShell, run `Remove-Item Env:AI_PROVIDER -ErrorAction SilentlyContinue`. Restart the backend.
+5. Try a small, non-sensitive example. The Foundry badge reflects configuration. A successful analysis confirms access. If either project setting is empty, the app uses sample mode.
 
----
+The live adapter sends masked passages and the relevant field definitions using the Azure AI Projects SDK. It uses `store: false` and allows one retry for malformed model output. Authentication errors and rate limits surface to the user. Longer documents and multiple categories can require several sequential, billable requests. Keep the remote prompt aligned with [agent/instructions.txt](agent/instructions.txt). Editing the local file does not publish it.
 
-## How to Add a Category (Zero Code Changes)
+## Use the workspace
 
-1. Create a new JSON file in `frameworks/` (for example, `frameworks/event-planning.json`).
-2. Follow this structure:
-   ```json
-   {
-     "category": "event-planning",
-     "label": "Event Planning",
-     "fields": [
-       {
-         "id": "venue",
-         "stage": "Logistics",
-         "label": "Venue",
-         "priority": 1,
-         "question": "Where will the event take place?"
-       },
-       {
-         "id": "catering",
-         "stage": "Logistics",
-         "label": "Catering details",
-         "priority": 2,
-         "question": "What catering is required?",
-         "condition": { "pattern": "\\b(food|catering|menu)\\b" }
-       }
-     ]
-   }
-   ```
-   - `priority`: `1` (work cannot start), `2` (affects time or cost), `3` (can decide later).
-   - `condition` is optional (case-insensitive regex checked against the masked source text).
-   - Optional `security` block (`{ "pattern": "...", "question": "..." }`) adds a P1 security question when matched.
-3. Restart the server. `server/frameworks.ts` loads all `frameworks/*.json` files automatically, `server/ai.ts` sends the allowed category & field IDs dynamically in every prompt, and `BriefReady agent instructions.txt` stays category-agnostic.
+1. **Collect sources.** Paste an email or chat, choose an example, or use **Add files**, **Add folder** or drag and drop. A message is optional when documents contain readable text. Expand filenames to preview and include or exclude individual passages. Check warnings before accepting a partial selection.
+2. **Choose scope.** Keep **Auto-detect category** or select one or more categories and apply the selection. Choose **Analyze request** or press Ctrl+Enter (Cmd+Enter on Mac) in the editor. Selecting categories again after analysis can trigger another run.
+3. **Review the overview.** Edit the project title, inspect the coverage and counts, then expand a category. Each stage lists its goal and the number of confirmed fields. **Ask next** shows the highest-priority outstanding question for that category. Select a field to jump directly to its editor.
+4. **Check the draft.** Filter by status, expand stages and select a quote to see it highlighted in the masked source. The **Sources** panel also lets you switch files, pages, slides or paragraphs. Dashed highlights indicate potentially vague wording. Editing a field changes the draft and checklist while preserving the original evidence status.
+5. **Track and clarify.** Tick off checklist items and monitor progress. Questions are editable and sorted by priority. The first seven appear by default. Use **More** for the rest. For mixed projects, category labels distinguish similarly named fields in the checklist and questions. The copy controls include all items, even when a view is filtered or collapsed.
+6. **Export.** Open **Export brief**, review the client copy and choose **Download PDF** or **Word (.docx)**. Both formats share the same draft model and use the latest edits. The browser generates the file locally. It groups project goals, deliverables, timing, cost, other requirements, proposed edits and open questions in plain language. It omits internal field keys, priority codes and source paths. Sample and partial drafts are labeled.
+7. **Revise or reset.** Use **Edit request** to update the input. If the sources change, the old results are flagged until you analyze again. **New brief** resets the workspace.
 
-*(See the temporary dummy-category test in `test/instructions.test.ts`.)*
+The responsive interface has dark and light themes. Only the theme preference is retained across visits. **Export before refreshing, replacing a request or closing the page.** There is no saved project history.
 
----
+## Category workflows
 
-## API Contract (`/api`)
-
-Standard error response:
-```json
-{ "error": "Human-readable message", "code": "ERROR_CODE" }
+```mermaid
+flowchart TD
+  A[Client request] --> B{Files included?}
+  B -->|Yes| C[Extract text and review passages]
+  B -->|No| D[Validate and mask selected input]
+  C --> D
+  D --> E{Manual selection?}
+  E -->|Yes| F[Use selected categories]
+  E -->|No| G[Detect categories across sources]
+  G -->|No match| H[Ask user to choose a category]
+  H --> F
+  G -->|Matches| I[Scope passages by category]
+  F --> I
+  I --> J[Activate stages and conditional fields]
+  J --> K[Extract evidence in batches for each category]
+  K --> L[Verify quotes and reconcile conflicting details]
+  L --> M[Build brief, checklist and prioritized questions]
+  M --> N[Review, edit and export]
 ```
 
-| Endpoint | Status | Request / Notes |
-| --- | --- | --- |
-| `GET /api/health` | **Done** | Returns `{ "ok": true }` (also wakes Render) |
-| `GET /api/frameworks` | **Done** | Returns `{ "aiMode": "foundry" \| "fake-sample", "frameworks": [...] }` |
-| `POST /api/analyze` | **Done** | Body: `{ "sources": [{ "id", "name", "text" }], "categories"?: [...] }`. Always re-masks PII server-side, verifies quotes against masked text, validates AI JSON (1 retry on invalid JSON, no immediate retry on `429`), returns `maskedSources`, `warnings`, `categories`, `brief`, `checklist`, `questions`, `rejectedQuotes`, `updatedFields`, `meta`. Every field uses `category` + `field` (canonical `fieldKey`: `"<category>:<field>"`). |
-| `POST /api/upload` | *Planned (Stage 5)* | In-memory PDF, DOCX, PPTX, ZIP text extraction with size/count/path limits |
-| `POST /api/auth/signup`, `login`, `logout`, `GET /api/auth/me` | *Planned (Stage 6)* | Azure SQL free offer (`users`, `sessions`), password hashing, `HttpOnly; SameSite=Lax` cookie, `X-CSRF-Token` (`crypto.timingSafeEqual`) |
-| `POST /api/reply` | *Planned (Stage 9)* | Client reply update that preserves `userEditedFieldIds` and marks contradictions as Unclear |
+The following sections describe what each workflow collects in order. Each heading links to the JSON file that defines the workflow.
 
-See `PLAN.md` for full payload examples and CSRF design.
+### [Technology](frameworks/technology.json)
 
----
+Signals include websites, web or mobile apps, booking systems, dashboards and software.
 
-## What Is Done vs What Is Left
+1. **Communication** — goal, users and decision maker.
+2. **Requirement analysis** — screens, features, constraints, deadline and budget.
+3. **Design and modelling** — visual direction and brand references.
+4. **Construction** — content ownership and integrations.
+5. **Testing** — what must work before approval.
+6. **Deployment** — hosting, domain and ongoing maintenance.
 
-### Done (Baseline)
-- Engine (`server/engine.ts`): whole-word quote verification, `category:field` identity, `validateAiOutput`, P1–P3 sorting, top 7 + `"More"`, mixed confirmed+unclear preservation, single `"To be confirmed"` display, empty `categories: []` support for unrelated messages.
-- Privacy masking (`server/privacy.ts`): deterministic email & phone masking (including bare `98765-43210` / `98765 43210` using context) while keeping dates/amounts/budget ranges (`budget 20000-30000`, `2026-12-31`, `15/01/2027`, `1,00,000`) unchanged.
-- Microsoft Foundry prompt agent integration (`server/ai.ts`, `server/env.ts`, `BriefReady agent instructions.txt`): `@azure/ai-projects@2.12.0`, `@azure/identity@4.14.1`, `dotenv@18.0.10`, `DefaultAzureCredential`, `store: false`, `body.agent_reference`, 1 retry on invalid JSON, safe `429`/auth errors, no API keys, live test call passed on `<your-foundry-resource>` / `<your-foundry-project>`.
-- Dynamic category loading (`server/frameworks.ts`) + `frameworks/technology.json` (with fixed `"in order to"` security regex).
-- Baseline React + Vite + Express workspace (`src/`, `server/index.ts`, `server/routes/analyze.ts`), security headers, sample-data banner shown only when fake AI runs, readable quote lists, mobile-friendly CSS.
-- `.gitignore` (`.env`, `.env.*`, `!.env.example`, `node_modules/`, `dist/`, `dist-server/`) and `.env.example`.
-- Automated offline test suite (`test/*.test.ts`), `tsc --noEmit`, and production build.
+Sensitive functionality such as login, payments, uploads or customer data adds a P1 access and protection question.
 
-*(Drafts for teammate review: `frameworks/creative-design.json`, `frameworks/marketing.json`, `frameworks/media-production.json`, and `frameworks/writing-content.json` are included as editable **drafts** with proposed default priorities for Aryan Yadav and Muskan Sharma to review and refine.)*
+### [Creative & Design](frameworks/creative-design.json)
 
-### Left
-- **Stage 5:** In-memory PDF, DOCX, PPTX, and ZIP upload (size/count/path limits, `.doc`/`.ppt` warning).
-- **Stage 6:** Azure SQL Database free offer (`users`, `sessions` with short idle timeout for auto-pause), password hashing (bcrypt/Argon2), CSRF enforcement (`X-CSRF-Token`), auth rate limiting. *(Email verification & password reset are out of scope.)*
-- **Stage 7:** Render free web service deployment + Entra ID app registration / least-privilege role (`Foundry Agent Consumer` vs `Foundry User`, scoped to `<your-foundry-resource>` / `<your-foundry-project>`) + Azure SQL firewall setup.
-- **Stage 9:** Client reply update (`POST /api/reply`), preserving user-edited fields and marking contradictions as Unclear.
-- **Stage 10:** Final end-to-end QA (including live desktop & phone browser checks), security review, and Azure budget alert / credit monitoring check.
-- **Known limits:** Briefs are not persisted (refreshing clears work); ambiguous bare numeric ranges like `98000-43000` with no context cannot be separated from phone numbers with 100% certainty.
+Signals include logos, branding, packaging, print materials and illustrations.
 
----
+1. **Communication** — brand, tagline and audience.
+2. **Requirements** — design items, deadline, budget and applicable physical or digital dimensions.
+3. **Concept and moodboard** — visual references and palette.
+4. **Design** — number of initial concepts.
+5. **Feedback and revisions** — revision rounds and feedback owner.
+6. **Final handoff** — output formats and approval criteria.
 
-## Secrets & Security Rules
-- Never commit `.env`, `.env.*` (except `.env.example`), API keys, passwords, tokens, or connection strings.
-- Never log or store client request text, reply text, or uploaded file text.
-- Render all user/file text as plain text (no raw HTML).
+A logo-only request can skip production dimensions. Packaging, print and explicit size requirements activate them.
+
+### [Marketing](frameworks/marketing.json)
+
+Signals include campaigns, promotion, advertising, lead generation and social media management.
+
+1. **Communication** — offer, product or service.
+2. **Goals and audience** — measurable success, target audience and location.
+3. **Strategy and channels** — platforms, total spend and paid or organic approach.
+4. **Content creation** — who supplies copy, visuals and offers.
+5. **Campaign launch** — start and end dates, approval and applicable account access.
+6. **Tracking and reporting** — reporting frequency.
+
+Execution requests can activate account access. Strategy-only requests can skip it. A vague target such as “more leads” prompts a measurable follow-up.
+
+### [Media & Production](frameworks/media-production.json)
+
+Signals include videos, reels, shoots, podcasts, animation, footage and subtitles.
+
+1. **Requirements** — medium, quantity, deadline and budget.
+2. **Footage** — source material and, for shoots, location, dates and crew.
+3. **Edit** — runtime and editing style.
+4. **Subtitles** — language and burned-in text or a separate file, when requested.
+5. **Review** — acceptance criteria.
+6. **Delivery** — platform or aspect ratio.
+
+Editing supplied footage can skip shoot logistics. Explicit exclusions such as “no subtitles” suppress caption questions.
+
+### [Writing & Content](frameworks/writing-content.json)
+
+Signals include articles, blog posts, newsletters, scripts, website copy and product descriptions.
+
+1. **Requirements** — format, quantity, budget and deadline.
+2. **Research** — references and SEO keywords or research responsibility when applicable.
+3. **Outline** — topic and audience.
+4. **Draft** — length and tone.
+5. **Revisions** — approval criteria and revision rounds.
+6. **Delivery** — access, publishing schedule and owner when publication is in scope.
+
+Writing for a website does not by itself imply website development or CMS access. Explicit publishing instructions activate delivery fields.
+
+### How decisions are made
+
+- Routing uses the masked text. Each framework defines detection patterns and optional phrases to ignore. Explicit selections take precedence. In live mode, if no local category matches, Foundry can suggest categories before extraction. An unmatched request returns an empty result and a manual category choice.
+- Mixed requests use sentence and file context. Follow-up passages inherit the preceding matching category in the same document. Standalone untagged material and explicit project-wide constraints can be shared. Use separate sentences or files for different work and review the resulting assignments.
+- Each active category has a separate extraction pass. Optional fields are filtered first. Empty stages disappear. The local analyzer recognizes a limited set of English phrases and labeled lines such as `Hosting: Azure` or `Tone: Conversational`. The Foundry prompt receives only the active category, fields and ordered stage goals during extraction.
+- The server checks quotes against masked source text as whole words. Repeated matching evidence is deduplicated. Unknown fields and unverifiable quotes are rejected. Quote matching checks text presence, not semantic correctness. Review the evidence before sharing.
+- **Confirmed** means a specific value has supporting evidence. **Unclear** means information is ambiguous, incomplete or potentially conflicting. Distinct deadline or budget values in the same category require review. **Missing** means no accepted evidence was found. The same field in two categories has separate identities, for example `technology:deadline` and `media-production:deadline`.
+- **P1** blocks work. **P2** affects cost or timing. **P3** can wait. The server preserves collection order within each priority. Proposed edits stay separate from the original evidence.
+
+## Document limits
+
+| Input | Current behavior |
+| --- | --- |
+| PDF | Extract selectable text with page references, up to 250 pages. Scanned images need external OCR. |
+| DOCX / DOC | Word body text, with paragraph references for DOCX. Legacy binary DOC support is best effort. |
+| PPTX / PPT | Slide text in presentation order where available. Legacy PPT can include notes or older edits. Review the preview. |
+| TXT | UTF-8 plain text. |
+| Folder / ZIP | Relative paths distinguish similarly named files. A ZIP may contain up to 20 files. Nested or encrypted archives are unsupported. |
+| One upload | 20 files, 12 MiB per file, 20 MiB total. Reader timeout 30 seconds, 40 MiB archive expansion budget. |
+| Preview | Up to 100 documents and 500,000 characters. |
+| Analysis | Pasted input up to 10,000 characters. Document mode up to 300 selected passages and 100,000 characters combined. Larger selections must be reduced. |
+
+The server extracts file text in a worker and returns it for preview. The preview contains unmasked text. Excluding a passage keeps it out of subsequent analysis. Before agent calls, the backend masks detected email addresses and phone numbers, replaces source names with numbers in prompts and splits long input into bounded batches. Masking is heuristic and does not cover every kind of sensitive information. Remove secrets before uploading. No database stores raw files, text or results in the current app.
+
+## API
+
+The Express server serves the compiled UI and same-origin API. File processing and analysis are separate requests so the user can inspect the text first.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/health` | Returns `{"ok":true}`. |
+| `GET /api/frameworks` | Returns category IDs, labels, field definitions and `aiMode` (`fake-sample` or `foundry`). |
+| `POST /api/upload` | Multipart form with repeated `files` entries. Returns `documents[]` with IDs, names, labeled text parts and optional warnings. |
+| `POST /api/analyze` | Accepts selected sources, optional `categories` and optional `documents: true`. Text-only clients can send up to 20 sources within the combined text limit. |
+
+Example analysis request
+
+```json
+{
+  "sources": [
+    { "id": "pasted-1", "name": "Client message", "text": "Edit three reels with English subtitles." }
+  ]
+}
+```
+
+Omit `categories` for automatic routing or pass an array such as `["media-production"]`. The response includes `workflows`, `categories`, `maskedSources`, `warnings`, `brief`, `checklist`, `questions`, `rejectedQuotes`, `updatedFields` and provider metadata. Each workflow identifies how it was chosen, the active stages, field keys, confirmation counts, blockers and next question key. Files and pasted text use the same evidence checks.
+
+## Development
+
+### Repository map
+
+| Location | Responsibility |
+| --- | --- |
+| [frontend/](frontend/) | React 19, Vite, TypeScript, DM Sans, Lucide icons, responsive UI and original SVG artwork |
+| [frontend/src/draft.ts](frontend/src/draft.ts) and [download.ts](frontend/src/download.ts) | Shared client copy, lazy-loaded PDF and Word generators |
+| [backend/](backend/) | Express, request limits, privacy masking, validation, quote verification and question generation |
+| [backend/workflows.ts](backend/workflows.ts) and [batches.ts](backend/batches.ts) | Detection, scope, conditional stages, batched extraction and workflow reports |
+| [agent/](agent/) | Foundry adapter, local analyzer, prompt instructions and document readers |
+| [frameworks/](frameworks/) | Five editable JSON workflows |
+| [test/](test/) | Offline Node tests for routing, extraction, APIs, privacy, agent validation, exports and evidence handling |
+
+The project shares a root `package.json`, lockfile and TypeScript configuration. Vite builds `dist/`. TypeScript compiles the backend and agent to `dist-server/`. Keep `frameworks/` available at runtime.
+
+### Development commands
+
+```powershell
+# Terminal 1
+$env:AI_PROVIDER = "fake"
+npm.cmd run dev:server
+
+# Terminal 2
+npm.cmd run dev
+```
+
+Open [localhost:5173](http://localhost:5173). Vite proxies `/api` to port 3001. Stop any previous server on that port before starting a replacement. Restart the backend after changing JSON frameworks or environment settings.
+
+```powershell
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+Tests use local samples and mocked Foundry responses. Some tests open temporary localhost ports. Vite may warn about the size of the PDF generator and font chunks. They load on demand during PDF export.
+
+### Add or change a category
+
+Add a JSON file in `frameworks/`. Define a unique category ID, display label, detection rules, ordered stages and fields. Regular expressions use JSON escaping and case-insensitive matching. Use trusted, bounded patterns. For example, a minimal additional workflow could look like this.
+
+```json
+{
+  "category": "event-planning",
+  "label": "Event planning",
+  "detection": { "pattern": "\\b(?:conference|event planning|workshop)\\b" },
+  "workflow": [
+    { "stage": "Logistics", "goal": "Agree on the venue." }
+  ],
+  "fields": [
+    {
+      "id": "venue",
+      "stage": "Logistics",
+      "label": "Venue",
+      "priority": 1,
+      "question": "Where will the event take place?"
+    }
+  ]
+}
+```
+
+- Field IDs must be unique within a category. Each field belongs to one declared stage. The loader validates the definitions at startup.
+- Use `detection.ignore` to remove incidental mentions before matching. A field can use `condition.pattern` and `condition.exclude` to model a branch. Optional `confirmed` and `unclear` patterns teach sample mode which exact phrases to collect. The optional `security` rule adds a P1 question.
+- Add tests for typical requests, negative examples, mixed categories, conflicting details and missing information. Update the expected category inventory in the tests when adding a sixth framework.
+
+## Project history and ownership
+
+The first version combined pasted-text analysis, privacy masking, evidence verification and a local analyzer with a Microsoft Foundry adapter. The UI evolved into a responsive workspace with example requests and two themes. The repository was then separated into frontend, backend, agent and frameworks. Subsequent work added files and folders, the review dashboard, PDF and DOCX export, then the ordered category workflows documented above.
+
+| Team member | Area |
+| --- | --- |
+| Shubhangi | Agent integration, backend baseline and technology framework |
+| Aryan Yadav | Backend API, analysis, writing and media frameworks |
+| Muskan Sharma | Frontend, design and marketing frameworks |
+
+See [PLAN.md](PLAN.md) for design notes and [BUILD_LOG.md](BUILD_LOG.md) for the earlier build history. Some entries describe planned work. Client forms, response storage, user accounts, automatic brief updates from replies and hosted deployment are outside the current implementation. The local API has no user authentication. Review access controls before exposing it publicly.

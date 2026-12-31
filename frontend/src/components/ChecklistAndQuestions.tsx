@@ -4,12 +4,14 @@ import type { ChecklistItem, QuestionItem, RejectedQuote } from "../types.ts";
 const VISIBLE_QUESTION_LIMIT = 7;
 
 const PRIORITY_HELP: Record<1 | 2 | 3, string> = {
-  1: "P1 — Work cannot start",
-  2: "P2 — Affects time or cost",
-  3: "P3 — Decide later",
+  1: "Before work starts",
+  2: "Time and cost",
+  3: "Can be decided later",
 };
 
 type Props = {
+  view: "overview" | "brief" | "questions" | "checklist";
+  categoryLabels: Record<string,string>;
   checklist: ChecklistItem[];
   questions: QuestionItem[];
   rejectedQuotes: RejectedQuote[];
@@ -21,6 +23,8 @@ type Props = {
 };
 
 export function ChecklistAndQuestions({
+  view,
+  categoryLabels,
   checklist,
   questions,
   rejectedQuotes,
@@ -34,6 +38,9 @@ export function ChecklistAndQuestions({
   const [copiedChecklist, setCopiedChecklist] = useState(false);
   const [copiedQuestions, setCopiedQuestions] = useState(false);
 
+  const mixed = new Set(checklist.map(item => item.category)).size > 1;
+  const categoryPrefix = (category: string) => mixed ? (categoryLabels[category] ?? category) + " · " : "";
+  const doneCount = checklist.filter(i => checkedItems[i.fieldKey]).length;
   const visibleQuestions = questions.slice(0, VISIBLE_QUESTION_LIMIT);
   const moreQuestions = questions.slice(VISIBLE_QUESTION_LIMIT);
 
@@ -41,7 +48,7 @@ export function ChecklistAndQuestions({
     const lines = checklist.map((item) => {
       const done = checkedItems[item.fieldKey] ? "x" : " ";
       const text = briefEdits[item.fieldKey] ?? item.text;
-      return `[${done}] ${item.label}: ${text}`;
+      return `[${done}] ${categoryPrefix(item.category)}${item.label}: ${text}`;
     });
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
@@ -55,7 +62,7 @@ export function ChecklistAndQuestions({
   async function copyQuestions() {
     const lines = questions.map((q, i) => {
       const text = questionEdits[q.fieldKey] ?? q.text;
-      return `${i + 1}. [P${q.priority}] ${text}`;
+      return `${i + 1}. [P${q.priority}] ${categoryPrefix(q.category)}${text}`;
     });
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
@@ -66,22 +73,23 @@ export function ChecklistAndQuestions({
     }
   }
 
-  function renderQuestion(q: QuestionItem) {
+  function renderQuestion(q: QuestionItem, i: number, group: QuestionItem[]) {
     const value = questionEdits[q.fieldKey] ?? q.text;
     const isEdited = questionEdits[q.fieldKey] !== undefined;
 
     return (
       <li key={q.fieldKey} className={`question-item priority-border-${q.priority}`}>
+        {q.priority !== group[i-1]?.priority && <h3 className="question-heading">{PRIORITY_HELP[q.priority]}</h3>}
         <div className="question-top">
-          <span className={`badge priority-badge-${q.priority}`}>{PRIORITY_HELP[q.priority]}</span>
+          <span className={`badge priority-badge-${q.priority}`}>P{q.priority}</span>
+          {mixed && <span className="muted-label">{categoryLabels[q.category] ?? q.category}</span>}
           {isEdited && <span className="badge badge-edited">Edited</span>}
         </div>
         <label htmlFor={`q-${q.fieldKey}`} className="sr-only">
           Question for {q.fieldKey}
         </label>
-        <input
+        <textarea rows={2}
           id={`q-${q.fieldKey}`}
-          type="text"
           className="editable-input"
           value={value}
           onChange={(e) => onEditQuestion(q.fieldKey, e.target.value)}
@@ -92,16 +100,16 @@ export function ChecklistAndQuestions({
 
   return (
     <>
-      <section className="panel" aria-labelledby="questions-heading">
+      <section hidden={view !== "questions"} aria-labelledby="questions-heading">
         <div className="panel-header">
-          <h2 id="questions-heading">Questions for the Client ({questions.length})</h2>
+          <h2 id="questions-heading">Questions ({questions.length})</h2>
           <button
             type="button"
             className="btn-secondary btn-sm"
             onClick={copyQuestions}
             disabled={questions.length === 0}
           >
-            {copiedQuestions ? "Copied!" : "Copy Questions"}
+            {copiedQuestions ? "Copied!" : "Copy questions"}
           </button>
         </div>
 
@@ -134,14 +142,15 @@ export function ChecklistAndQuestions({
         )}
       </section>
 
-      <section className="panel" aria-labelledby="checklist-heading">
+      <section hidden={view !== "checklist"} aria-labelledby="checklist-heading">
         <div className="panel-header">
-          <h2 id="checklist-heading">Deliverables Checklist</h2>
+          <h2 id="checklist-heading">Checklist · {doneCount} of {checklist.length} complete</h2>
           <button type="button" className="btn-secondary btn-sm" onClick={copyChecklist}>
-            {copiedChecklist ? "Copied!" : "Copy Checklist"}
+            {copiedChecklist ? "Copied!" : "Copy checklist"}
           </button>
         </div>
 
+        <progress value={doneCount} max={checklist.length || 1} aria-label="Checklist progress"/>
         <ul className="checklist">
           {checklist.map((item) => {
             const text = briefEdits[item.fieldKey] ?? item.text;
@@ -155,7 +164,7 @@ export function ChecklistAndQuestions({
                     onChange={() => onToggleCheck(item.fieldKey)}
                   />
                   <span className={checked ? "checked-text" : ""}>
-                    <strong>{item.label}:</strong> {text}
+                    <strong>{categoryPrefix(item.category)}{item.label}:</strong> {text}
                   </span>
                 </label>
               </li>
@@ -164,7 +173,7 @@ export function ChecklistAndQuestions({
         </ul>
       </section>
 
-      {rejectedQuotes.length > 0 && (
+      {view === "brief" && rejectedQuotes.length > 0 && (
         <section className="panel rejected-panel" aria-labelledby="rejected-heading">
           <h2 id="rejected-heading">Rejected Quotes ({rejectedQuotes.length})</h2>
           <p className="muted-label">

@@ -34,6 +34,7 @@ export async function fetchFrameworks(): Promise<{
 
 export async function analyzeRequest(params: {
   sources: SourceInput[];
+  documents?: boolean;
   categories?: string[];
 }): Promise<AnalysisResult> {
   const headers: Record<string, string> = {
@@ -55,4 +56,21 @@ export async function analyzeRequest(params: {
   }
 
   return (await res.json()) as AnalysisResult;
+}
+
+export type Attachment = {
+  id: string;
+  name: string;
+  parts: { label: string; text: string }[];
+  warning?: string;
+  excluded?: number[];
+};
+
+export async function upload(files: { file: File; path: string }[]): Promise<Attachment[]> {
+  const data = new FormData();
+  for (const item of files) data.append("files", item.file, item.path);
+  const response = await fetch("/api/upload", { method: "POST", body: data,
+    headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {} });
+  if (!response.ok) throw new Error(await parseError(response));
+  return (await response.json()).documents;
 }

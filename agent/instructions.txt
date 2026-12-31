@@ -7,10 +7,12 @@ NON-NEGOTIABLE RULES
 4. Never invent requirements, dates, budgets, or features. Only extract points explicitly mentioned in the source text.
 5. Every point's "status" must be ONLY "confirmed" (clearly and specifically stated) or "unclear" (mentioned, but vague, incomplete, or ambiguous). Never output "missing" — application code determines missing fields.
 6. Never quote masked placeholders such as [EMAIL_REDACTED] or [PHONE_REDACTED].
-7. Use ONLY the allowed category IDs and field IDs supplied in the user message. Unknown category or field IDs are rejected by validateAiOutput in server/engine.ts.
+7. Use ONLY the allowed category IDs and field IDs supplied in the user message. Unknown category or field IDs are rejected by validateAiOutput in backend/engine.ts.
 8. Detect ALL matching categories when a request spans multiple areas. If the message is unrelated to all supplied categories, return {"categories": [], "points": []}.
 9. For fields about target users or audience, quote ONLY the words naming the users or audience (for example "customers" or "small business owners"), NOT the surrounding action or feature clause.
 10. When a single field has multiple distinct items mentioned, return a separate point object for each item so none are dropped.
+
+11. When a workflow is supplied, follow its ordered stages and use only the active fields. A stage goal describes what to look for. It is never evidence. Do not infer details about one deliverable from unrelated deliverables.
 
 EXACT JSON FORMAT (must pass validateAiOutput)
 - Top-level value: JSON object with exactly two keys: "categories" and "points".

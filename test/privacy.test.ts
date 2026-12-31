@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EMAIL_PLACEHOLDER, PHONE_PLACEHOLDER, maskPersonalData, maskSources } from "../server/privacy.ts";
+import { EMAIL_PLACEHOLDER, PHONE_PLACEHOLDER, maskPersonalData, maskSources } from "../backend/privacy.ts";
 
 test("masks emails and phone numbers with clear warnings", () => {
   const input = "Reach me at shubhangi@example.com or +91 98765 43210 (alt: 9123456789).";

@@ -1,16 +1,76 @@
 {
   "category": "media-production",
   "label": "Media & Production",
+  "detection": {
+    "pattern": "\\b(?:videos?|reels?|shorts|footage|subtitles?|filming|shooting|video shoot|podcasts?|thumbnails?|animation|clips?|film a|motion graphics|post-production|voice-?over)\\b"
+  },
+  "workflow": [
+    {
+      "stage": "Requirements",
+      "goal": "Agree on the type, quantity, budget and delivery deadline."
+    },
+    {
+      "stage": "Footage",
+      "goal": "Check who supplies footage and whether a shoot is needed."
+    },
+    {
+      "stage": "Edit",
+      "goal": "Define the runtime and editing direction."
+    },
+    {
+      "stage": "Subtitles",
+      "goal": "Specify subtitle language and delivery format."
+    },
+    {
+      "stage": "Review",
+      "goal": "Agree on review and acceptance criteria."
+    },
+    {
+      "stage": "Delivery",
+      "goal": "Confirm the destination platform and delivery format."
+    }
+  ],
   "fields": [
-    { "id": "deadline", "stage": "Requirements", "label": "Deadline", "priority": 1, "question": "By what date do you need the finished media?" },
-    { "id": "count", "stage": "Requirements", "label": "Count", "priority": 1, "question": "How many videos or pieces do you need?" },
+    {
+      "id": "deadline",
+      "stage": "Requirements",
+      "label": "Deadline",
+      "priority": 1,
+      "question": "By what date do you need the finished media?"
+    },
+    {
+      "id": "count",
+      "stage": "Requirements",
+      "label": "Count",
+      "priority": 1,
+      "question": "How many videos or pieces do you need?",
+      "confirmed": "\\b(?:(?:one|two|three|four|five|six|ten|\\d+)\\s+(?:short\\s+)?(?:instagram |youtube )?(?:reels?|videos?|shorts|clips?|podcasts?))\\b"
+    },
+    {
+      "id": "type",
+      "stage": "Requirements",
+      "label": "Media type",
+      "priority": 1,
+      "question": "What kind of video or audio do you need?",
+      "confirmed": "\\b(?:instagram reels?|youtube shorts|reels?|videos?|shorts|podcasts?|animation|clips?|motion graphics|voice-?over)\\b"
+    },
+    {
+      "id": "budget",
+      "stage": "Requirements",
+      "label": "Budget",
+      "priority": 2,
+      "question": "What is the production budget?"
+    },
     {
       "id": "location",
       "stage": "Footage",
       "label": "Location",
       "priority": 1,
       "question": "Where will filming take place?",
-      "condition": { "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b" }
+      "condition": {
+        "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b",
+        "exclude": "\\b(?:no|without|not)\\s+(?:a |any )?(?:filming|shoot(?:ing)?|recording)\\b|\\b(?:edit|editing)[- ]only\\b"
+      }
     },
     {
       "id": "shoot_dates",
@@ -18,7 +78,11 @@
       "label": "Shoot dates",
       "priority": 1,
       "question": "What are the filming or shoot dates?",
-      "condition": { "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b" }
+      "condition": {
+        "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b",
+        "exclude": "\\b(?:no|without|not)\\s+(?:a |any )?(?:filming|shoot(?:ing)?|recording)\\b|\\b(?:edit|editing)[- ]only\\b"
+      },
+      "confirmed": "\\b(?:(?:shoot|film)(?:ing)? on \\d{4}-\\d\\d-\\d\\d)\\b"
     },
     {
       "id": "crew",
@@ -26,17 +90,47 @@
       "label": "Crew",
       "priority": 2,
       "question": "What crew or equipment is needed for filming?",
-      "condition": { "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b" }
+      "condition": {
+        "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b",
+        "exclude": "\\b(?:no|without|not)\\s+(?:a |any )?(?:filming|shoot(?:ing)?|recording)\\b|\\b(?:edit|editing)[- ]only\\b"
+      },
+      "confirmed": "\\b(?:camera operator|two cameras|drone|sound engineer)\\b"
     },
-    { "id": "footage", "stage": "Footage", "label": "Footage provider", "priority": 1, "question": "Who will provide the raw footage?" },
-    { "id": "duration", "stage": "Edit", "label": "Duration", "priority": 1, "question": "What should the target length of each video be?" },
+    {
+      "id": "footage",
+      "stage": "Footage",
+      "label": "Footage provider",
+      "priority": 1,
+      "question": "Who will provide the raw footage?",
+      "confirmed": "\\b(?:we['’]?ll send the footage|we will provide the footage|client provides footage|we have the footage|we will supply the footage)\\b"
+    },
+    {
+      "id": "duration",
+      "stage": "Edit",
+      "label": "Duration",
+      "priority": 1,
+      "question": "What should the target length of each video be?",
+      "confirmed": "\\b(?:\\d+[- ]?(?:sec|seconds?|min|minutes?))\\b",
+      "unclear": "\\b(?:short|quick)\\b"
+    },
+    {
+      "id": "style",
+      "stage": "Edit",
+      "label": "Editing style",
+      "priority": 3,
+      "question": "What pacing or editing style should we follow?"
+    },
     {
       "id": "subtitle_language",
       "stage": "Subtitles",
       "label": "Subtitle language",
       "priority": 2,
       "question": "Which language should the subtitles be in?",
-      "condition": { "pattern": "\\b(subtitles?|captions?)\\b" }
+      "condition": {
+        "pattern": "\\b(subtitles?|captions?)\\b",
+        "exclude": "\\b(?:no|without|not)\\s+(?:any )?(?:subtitles?|captions?)\\b"
+      },
+      "confirmed": "\\b(?:(?:english|hindi|spanish|french|german|tamil|arabic) (?:subtitles|captions)|(?:subtitles|captions) in (?:english|hindi|spanish|french|german|tamil|arabic))\\b"
     },
     {
       "id": "subtitle_format",
@@ -44,9 +138,26 @@
       "label": "On-screen text or file",
       "priority": 2,
       "question": "Should subtitles be burned into the video or delivered as a separate file (such as SRT)?",
-      "condition": { "pattern": "\\b(subtitles?|captions?)\\b" }
+      "condition": {
+        "pattern": "\\b(subtitles?|captions?)\\b",
+        "exclude": "\\b(?:no|without|not)\\s+(?:any )?(?:subtitles?|captions?)\\b"
+      },
+      "confirmed": "\\b(?:srt|vtt|burned[- ]in|burnt[- ]in|on-screen text)\\b"
     },
-    { "id": "approval", "stage": "Review", "label": "Approval criteria", "priority": 1, "question": "What must be right for you to approve the final edit?" },
-    { "id": "platform", "stage": "Delivery", "label": "Platform", "priority": 1, "question": "Which platform or aspect ratio is this video for?" }
+    {
+      "id": "approval",
+      "stage": "Review",
+      "label": "Approval criteria",
+      "priority": 1,
+      "question": "What must be right for you to approve the final edit?"
+    },
+    {
+      "id": "platform",
+      "stage": "Delivery",
+      "label": "Platform",
+      "priority": 1,
+      "question": "Which platform or aspect ratio is this video for?",
+      "confirmed": "\\b(?:instagram|youtube|tiktok|linkedin|9:16|16:9|reels|shorts)\\b"
+    }
   ]
 }

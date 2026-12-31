@@ -74,7 +74,17 @@ export type RejectedQuote = {
 
 export type AiMode = "fake-sample" | "foundry";
 
+export type Workflow = {
+  category: string;
+  label: string;
+  via: "selected" | "detected" | "agent";
+  blockers: number;
+  next: string | null;
+  stages: { stage: string; goal: string; fields: string[]; confirmed: number; blockers: number }[];
+};
+
 export type AnalysisResult = {
+  workflows: Workflow[];
   maskedSources: MaskedSource[];
   warnings: string[];
   categories: string[];

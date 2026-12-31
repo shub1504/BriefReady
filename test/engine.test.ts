@@ -9,8 +9,8 @@ import {
   quoteExists,
   splitQuestions,
   validateAiOutput,
-} from "../server/engine.ts";
-import type { Framework } from "../server/types.ts";
+} from "../backend/engine.ts";
+import type { Framework } from "../backend/types.ts";
 
 const tech: Framework = JSON.parse(
   readFileSync(new URL("../frameworks/technology.json", import.meta.url), "utf8"),
