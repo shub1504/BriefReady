@@ -1,0 +1,139 @@
+import { Router } from "express";
+import { runAnalysisAgent } from "../ai.ts";
+import { analyzeSources, validateAiOutput } from "../engine.ts";
+import { maskSources } from "../privacy.ts";
+import type { Framework, SourceInput } from "../types.ts";
+
+export const MAX_SOURCE_CHARS = 10_000;
+export const MAX_SOURCES_COUNT = 20;
+
+export function createAnalyzeRouter(frameworks: Framework[]) {
+  const router = Router();
+  const validCategories = new Set(frameworks.map((f) => f.category));
+
+  // NOTE: Stage 6 adds session auth + X-CSRF-Token verification middleware before this route.
+  router.post("/analyze", async (req, res) => {
+    try {
+      const body = req.body as Record<string, unknown> | undefined;
+      if (!body || !Array.isArray(body.sources) || body.sources.length === 0) {
+        res.status(400).json({
+          error: "Please provide at least one request source to analyze.",
+          code: "INVALID_INPUT",
+        });
+        return;
+      }
+
+      if (body.sources.length > MAX_SOURCES_COUNT) {
+        res.status(400).json({
+          error: `Too many sources (maximum ${MAX_SOURCES_COUNT}).`,
+          code: "LIMIT_EXCEEDED",
+        });
+        return;
+      }
+
+      const sources: SourceInput[] = [];
+      let totalChars = 0;
+
+      for (const item of body.sources) {
+        if (
+          typeof item !== "object" ||
+          item === null ||
+          typeof (item as Record<string, unknown>).id !== "string" ||
+          typeof (item as Record<string, unknown>).name !== "string" ||
+          typeof (item as Record<string, unknown>).text !== "string"
+        ) {
+          res.status(400).json({
+            error: "Each source must include string id, name, and text fields.",
+            code: "INVALID_INPUT",
+          });
+          return;
+        }
+        const text = (item as { text: string }).text;
+        totalChars += text.length;
+        sources.push({
+          id: (item as { id: string }).id.slice(0, 64),
+          name: (item as { name: string }).name.slice(0, 120),
+          text,
+        });
+      }
+
+      if (totalChars === 0 || sources.every((s) => s.text.trim().length === 0)) {
+        res.status(400).json({
+          error: "Please paste a client request before clicking Analyze.",
+          code: "EMPTY_INPUT",
+        });
+        return;
+      }
+
+      if (totalChars > MAX_SOURCE_CHARS) {
+        res.status(413).json({
+          error: `Request text is too long (${totalChars} characters). Maximum allowed is ${MAX_SOURCE_CHARS} characters so we never silently cut off your text.`,
+          code: "INPUT_TOO_LARGE",
+        });
+        return;
+      }
+
+      let requestedCategories: string[] | undefined;
+      if (body.categories !== undefined) {
+        if (!Array.isArray(body.categories)) {
+          res.status(400).json({
+            error: "categories must be an array of category ids.",
+            code: "INVALID_CATEGORIES",
+          });
+          return;
+        }
+        const filtered = body.categories.filter(
+          (c): c is string => typeof c === "string" && validCategories.has(c),
+        );
+        if (body.categories.length > 0 && filtered.length === 0) {
+          res.status(400).json({
+            error: "None of the selected categories are recognized.",
+            code: "INVALID_CATEGORIES",
+          });
+          return;
+        }
+        requestedCategories = filtered;
+      }
+
+      // Server-side re-masking ALWAYS runs before calling the AI agent (never trusts client masking).
+      const { maskedSources } = maskSources(sources);
+
+      const agentResult = await runAnalysisAgent({
+        maskedSources,
+        frameworks,
+        requestedCategories,
+      });
+
+      const validation = validateAiOutput(agentResult.rawOutput, frameworks);
+      if (!validation.ok) {
+        res.status(502).json({
+          error: "The analyzer returned an unexpected format. Your text is safe — please try again.",
+          code: "AI_INVALID_OUTPUT",
+        });
+        return;
+      }
+
+      // analyzeSources masks again deterministically and verifies every quote strictly against the masked text.
+      const analysis = analyzeSources({
+        sources,
+        aiOutput: validation.data,
+        frameworks,
+        selectedCategories: requestedCategories,
+        preRejectedPoints: validation.rejectedPoints,
+      });
+
+      res.json({
+        ...analysis,
+        meta: agentResult.meta,
+      });
+    } catch {
+      // Never log source/reply/file contents.
+      res.status(500).json({
+        error: "Something went wrong while analyzing your request. Please try again.",
+        code: "INTERNAL_ERROR",
+      });
+    }
+  });
+
+  return router;
+}

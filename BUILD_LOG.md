@@ -1,0 +1,194 @@
+# BriefReady Build Log
+
+## 2026-12-31 — Stage 1: Tool Check, Existing Code Review, and Folder Structure
+
+### Prompts used
+- Initial BriefReady build prompt specifying Stages 1–8, non-negotiable rules, Technology and 4 other frameworks, AI JSON contract, security/cost guardrails, and AWS Amplify Your Ideas submission requirements (starting with Stage 1 only).
+
+### What was done
+- Checked local tools in Windows PowerShell 5.1:
+  - Node.js `v26.15.1` (installed; runs `node --test test/*.test.ts` natively).
+  - npm / npx `11.21.3` (installed; `npm.ps1`/`npx.ps1` blocked by PowerShell execution policy, `npm.cmd`/`npx.cmd` work).
+  - Git `2.56.0.windows.2` (installed).
+  - GitHub CLI (`gh`): not installed (optional).
+  - AWS CLI: not installed (needed v2.35.0+ for `aws configure agent-toolkit` and `aws amplifygen3`).
+  - AWS Agent Toolkit / `aws-amplify` skill: not installed yet in local skill folders (`~/.agents/skills`, `~/.gemini/skills`, `~/.gemini/antigravity/skills`, `~/.claude/skills`).
+- Discovered and reviewed existing starter files in `briefready/`:
+  - `package.json` (ESM + `node --test test/*.test.ts`)
+  - `server/engine.ts` (`normalise`, `quoteExists`, `buildBrief`)
+  - `frameworks/technology.json` (14 fields across 6 Pressman stages + security rule)
+  - `test/engine.test.ts` (2 tests — ran and passed: 2/2 pass)
+- Checked current AWS docs via web search for:
+  - Installing AWS Agent Toolkit and `aws-amplify` skill (`aws configure agent-toolkit`, `aws agent-toolkit add-skill --skill-name aws-amplify`).
+  - Amplify Gen 3 structure (`amplify.jsonc`, `aws amplifygen3`, Bedrock integration `aws amplifygen3 integration connect bedrock`).
+  - Amplify Your Ideas Competition deadline (confirmed: Jan 15, 2027, 11:59 PM PT / Jan 16, 2027, 1:29 PM IST, tag `#workplace-efficiency`).
+
+### Problems found
+1. **PowerShell execution policy blocks `npm` and `npx` scripts** (`npm.ps1` cannot be loaded). Workaround: use `npm.cmd` and `npx.cmd`.
+2. **AWS CLI and `aws-amplify` skill are missing.** Need user approval/installation before any AWS Amplify config or deployment steps.
+3. **Existing security regex bug in `frameworks/technology.json`:** `orders?` matches the singular word `order`, which will falsely trigger the security question on phrases like `"in order to"`. Needs tightening in Stage 2.
+4. **Architecture check needed for Vite + `/api` on Amplify Gen 3:** A plain Vite React SPA outputs static files (`dist`) without built-in Node.js `/api` routes. Amplify Gen 3 supports server-side `/api` compute via framework adapters (and bundles Postgres by default for backend data features). We must verify the exact recommended Gen 3 setup for Vite + `/api` without a database using the `aws-amplify` skill before Stage 4/5.
+
+### "Aha" moments
+- Reviewing the starter files before writing anything paid off immediately: `briefready/` already has a clean, passing TypeScript engine that runs directly in Node v26 without a build step, AND inspecting the regex caught the `"in order to"` false-trigger hiding inside `orders?` right in Stage 1.
+- Keeping the code repo inside `briefready/briefready/` protects the surrounding Desktop reference files (PPTX, PDFs, PNGs, images) from accidentally being committed to GitHub.
+
+## 2026-12-31 — Amplify Setup (from AWS `deploy-with-ai-agents.md`)
+
+### Prompts used
+- `Set up Amplify for me by following instructions: https://docs.aws.amazon.com/amplify/latest/userguide/deploy-with-ai-agents.md`
+
+### What was done
+- Verified AWS CLI `v2.44.11` is now installed (`C:\Program Files\Amazon\AWSCLIV2\aws.exe`).
+- Fetched and read the official AWS guide `https://docs.aws.amazon.com/amplify/latest/userguide/deploy-with-ai-agents.md`.
+- Checked AWS credentials with `aws sts get-caller-identity` → not signed in yet (`NoCredentials` — user needs to run `aws login`).
+- Installed the `aws-amplify` skill via the AWS Agent Toolkit:
+  - Command: `aws agent-toolkit add-skill --skill-name aws-amplify`
+  - Result: `Installed aws-amplify (v3) to Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf) — ~/.agents\skills.`
+- Read the installed `aws-amplify` v3 skill files (`SKILL.md`, `references/getting-started.md`, `references/core-routes.md`, `references/integration-aws.md`, `references/agent-workflows.md`).
+- Stopped before `aws amplifygen3 create` / `deploy` because: (1) AWS CLI is not signed in yet, (2) creating cloud resources requires user confirmation, and (3) the frontend/API are not built yet (still heading into Stage 2).
+
+### Problems found
+- AWS CLI `help` tries to invoke `cat` on Windows PowerShell (`'cat' is not recognized`); workaround is reading the local skill references directly instead of relying on `help` pager output.
+- Sandbox blocks network access and `~/.aws` reads; installing the skill required running outside the sandbox.
+
+### "Aha" moments
+- Reading the actual installed `aws-amplify` v3 skill (`references/getting-started.md`) solved the biggest open architecture question from Stage 1: **Amplify Gen 3 officially supports a Vite static site + Node.js `/api` server with NO database** via `@aws-amplifygen3/adapter-nodejs` (`--route /api --static-dir dist`, output `.amplify`)! Earlier generic web searches completely missed that adapter.
+- The Bedrock integration docs (`references/integration-aws.md`) also caught two subtle traps early: (1) always pass `credentialProvider: fromNodeProviderChain()` with `@ai-sdk/amazon-bedrock` (or local SSO/profile auth fails), and (2) `BEDROCK_MODEL_ID` is only injected when `--arn` pins a model — and every preview URL is public by default until gated or rate-limited.
+
+## 2026-12-31 — Pivot to Azure + Render (Stage 1 Re-run)
+
+### Prompts used
+- New BriefReady specification replacing the earlier AWS/Amplify version: React + Vite + TypeScript, Node.js + Express backend (serving built frontend), single Render free web service, Azure chat model (Azure for Students), Azure SQL Database free offer (auth/sessions only), Team Codetrix ownership (Shubhangi, Aryan Yadav, Muskan Sharma), Stages 1–10. Start with Stage 1 only.
+
+### What was done (AI-assisted)
+- Re-checked local tools: Node.js `v26.15.1`, `npm.cmd` `11.21.3`, Git `2.56.0.windows.2`, Azure CLI (`C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin\az.cmd` found; version check inside sandbox blocked by read permission on `~/.azure/azureProfile.json`). GitHub CLI (`gh`) not installed; no `.git` repo yet inside `briefready/`.
+- Re-verified existing starter files (`package.json`, `server/engine.ts`, `frameworks/technology.json`, `test/engine.test.ts`) and ran `node --test test/*.test.ts` → **2 passed, 0 failed**.
+- Checked current official docs via web search for:
+  - **Render:** Default Node.js version is `26.15.1` (for services created on/after Dec 21, 2026). Free web services sleep after 15 minutes idle (30–60s cold start) and share regional outbound IP ranges (found under Connect → Outbound).
+  - **Azure OpenAI / Foundry (Node.js):** Official `openai` package supports the v1 endpoint (`baseURL: https://<resource>.openai.azure.com/openai/v1/`, `model: <deployment-name>`) with `apiKey` or Entra ID; legacy `AzureOpenAI` helper also exists with `apiVersion`.
+  - **Azure for Students quota:** Checked in Microsoft Foundry portal (`ai.azure.com` → Management Center → Quota). Student subscriptions may have Tier 0 / low or 0 TPM on some models and are not eligible for quota increase requests.
+  - **Azure SQL Database free offer:** Up to 10 free DBs/subscription; 100,000 vCore-seconds/month + 32 GB data + 32 GB backup per DB. Serverless auto-pauses after minimum 15 min idle *only if no active connections remain* (must close idle pool connections to avoid burning vCore-seconds).
+- Proposed team-friendly folder structure and API contract; no feature code or cloud resources created.
+
+### Problems & notes
+- Earlier AWS/Amplify setup steps in this log are now **superseded** and will not be used in the app.
+- Existing `frameworks/technology.json` still has the `orders?` regex bug (matches singular `"order"`, triggering falsely on `"in order to"`) — scheduled to fix in Stage 2.
+- Confirm the official three-round event build window before starting Stage 2.
+
+### Lessons / "Aha" moments
+- Node.js `v26.15.1` locally matches Render's current default (`26.15.1`), which avoids version drift bugs on deploy.
+- With Azure SQL free serverless, leaving persistent Node.js pool connections open prevents auto-pause and drains the 100,000 monthly vCore-seconds — we must configure idle timeouts carefully in Stage 6.
+
+## 2026-12-31 — Stage 1 Plan & API Contract Revisions
+
+### Prompts used
+- Approved folder structure and API format with 4 changes: (1) `.gitignore` ignores `.env` and `.env.*` while keeping `!.env.example`; (2) identify every field by `category` + `field` id, including `userEditedFieldIds` and `updatedFields`; (3) specify CSRF token issuance and submission in the API format; (4) `/api/analyze` and `/api/reply` must re-mask all incoming text on the server and verify quotes against that masked text. Hold Stage 2 until build window is confirmed.
+
+### What was done (AI-assisted)
+- Created `PLAN.md` capturing the agreed team-separated folder structure, `.gitignore` secret rules, `category:field` composite identity rule, session synchronizer CSRF design (`X-CSRF-Token`, `crypto.timingSafeEqual`, `SameSite=Lax`, `Origin` check), server-side re-masking guarantee on `/api/analyze` and `/api/reply`, and full API contract.
+- Did **not** start Stage 2 or modify any code/config files.
+
+### Lessons / "Aha" moments
+- Identifying fields strictly by `category` + `field` (canonical key `<category>:<field>`) prevents collisions on shared field names like `deadline` across Technology, Creative & Design, Media & Production, and Writing & Content.
+- Re-masking unconditionally on the server guarantees PII protection and quote-check consistency even if a client skips or tampers with client-side masking.
+
+## 2026-12-31 — Stage 1 Update: Microsoft Foundry Prompt Agent (`briefready-analyst`)
+
+### Prompts used
+- Updated BriefReady specification switching Section 7 to a **Microsoft Foundry prompt agent** (Foundry Agent Service) named `briefready-analyst` in a separate resource group `briefready-rg` (UAE North), using `@azure/ai-projects` + `@azure/identity` (`DefaultAzureCredential`), `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_AGENT_NAME`, `BriefReady agent instructions.txt`, and Render service principal (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` with Foundry User role). Start with Stage 1 only.
+
+### What was done (AI-assisted)
+- Read the installed `microsoft-foundry` skill (`SKILL.md`).
+- Searched the workspace for `BriefReady agent instructions.txt` → **not found yet** (user needs to add it to the repo so we can add the framework-matching test).
+- Checked current Microsoft docs via web search for:
+  - `@azure/ai-projects` JS/TS invocation pattern: `AIProjectClient` + `DefaultAzureCredential` → `client.getOpenAIClient()` → `openAIClient.responses.create({ input, store: false }, { body: { agent_reference: { name, type: "agent_reference" } } })`.
+  - Microsoft Foundry RBAC roles: `Foundry User` (formerly *Azure AI User*, role ID `53ca6127-db72-4b80-b1b0-d745d6d5456d`) and the even narrower runtime-only option `Foundry Agent Consumer` (both scoped to the project `/projects/<project-name>`).
+- Updated `PLAN.md` to record the Foundry prompt agent env vars, and `server/ai.ts` contract while keeping all 4 previous revisions (`.gitignore`, `category:field` keys, CSRF synchronizer token, server-side re-masking).
+- Did **not** start Stage 2, modify app code, or touch any Azure resources.
+
+### Problems & notes
+- `BriefReady agent instructions.txt` is not in the workspace yet.
+- Exact `@azure/ai-projects` installed `.d.ts` types (sync vs async `getOpenAIClient`, `max_output_tokens`) will be double-checked in Stage 4.
+- Still waiting for official event build-window confirmation before Stage 2.
+
+### Lessons / "Aha" moments
+- Found a newer, narrower built-in role in Microsoft Foundry docs: **Foundry Agent Consumer** (runtime invocation only), worth considering alongside **Foundry User** when creating the Render service principal later.
+- Using `store: false` plus omitting any conversation ID ensures every analysis call is completely stateless and avoids storing client request text on Microsoft's servers.
+
+## 2026-12-31 — Stage 2: Engine, Technology Framework, Privacy Masking, `.gitignore`, and Tests
+
+### Prompts used
+- Confirmed official build window: **31 Dec 2026, 10:00 AM IST – 2 Jan 2027, 8:00 AM IST** and `Start Stage 2: yes`.
+- Stage 2 requirements: write the failing `"in order to"` test first, fix the `orders?` regex bug in `frameworks/technology.json`, finish the engine, add `.gitignore`, and run tests (fake AI only, no cloud access).
+
+### What was done (AI-assisted)
+1. **Test-first bug reproduction:** Added a test in `test/engine.test.ts` checking that innocent phrases (`"in order to"`, `"in order of"`, `"in order for"`) do not trigger the security rule. Ran `node --test test/*.test.ts` → **failed as expected** (`2 pass, 1 fail`: `"We want a simple brochure website in order to showcase our bakery portfolio."` falsely triggered `security`).
+2. **Fixed `frameworks/technology.json`:** Tightened `security.pattern` to match genuine sensitive actions/data (`login`/`log in`, `sign up`/`signup`, `password`, `pay`/`payment`/`payments`, `checkout`, `personal data`/`info`, plural `orders`, `place/take/accept/submit an order`, `online/customer/food/menu order`, `order from/online/tracking/history/now/form/page/system`, `delivery`/`deliveries`, `contact form`, `enquiry`, `inquiry`, `upload`, `admin`) without matching `"in order to"` etc. Added `"label": "Technology"`.
+3. **Created `.gitignore`:** Ignores `node_modules/`, `dist/`, `.env`, `.env.*`, while keeping `!.env.example`.
+4. **Created `server/types.ts`:** Shared TypeScript contract matching `PLAN.md` (`fieldKey`, `category`, `field`, `AnalysisResult`, `RejectedQuote`, `MaskedSource`, etc.).
+5. **Created `server/privacy.ts`:** Deterministic email & phone masking (`[EMAIL_REDACTED]`, `[PHONE_REDACTED]`), human-friendly warnings, avoids masking years/budgets/durations, and is idempotent on re-masking.
+6. **Upgraded `server/engine.ts`:**
+   - Added `fieldKey(category, field)` (`"<category>:<field>"`).
+   - Added `splitQuestions(questions, 7)` for top 7 + `"More"`.
+   - Added `validateAiOutput(raw, frameworks)` checking top-level shape, valid categories, allowed status (`"confirmed" | "unclear"` only), and dropping unknown `(category, field)` ids into `rejectedPoints`.
+   - Added `analyzeSources(...)` which always re-masks incoming sources, verifies quotes strictly against the server-masked text (tracking `sourceId` + `sourceName`), evaluates optional `condition` patterns, marks `unclear`/`missing` as `"To be confirmed"`, builds checklist items, runs each framework's security rule, and sorts questions P1 → P2 → P3.
+   - Kept legacy `buildBrief(...)` compatible with the starter tests.
+7. **Expanded tests:** `test/engine.test.ts` (10 tests) and `test/privacy.test.ts` (4 tests).
+8. Ran `node --test test/*.test.ts` → **14 passed, 0 failed** (no cloud access or keys used).
+
+### Problems & notes
+- None failing. Note: client reply update / contradiction handling is scheduled for Stage 9; `analyzeSources` already initializes `updatedFields: []` and tracks `sourceId`/`sourceName` so Stage 9 plugs in cleanly.
+- `BriefReady agent instructions.txt` is still not in the repo (only needed before Stage 4's ID-matching test).
+
+### Lessons / "Aha" moments
+- Writing the failing `"in order to"` test first proved the bug existed before touching `technology.json` and caught multiple phrase variations (`"in order for"`, `"in order of"`, `"alphabetical order"`).
+- Always verifying quotes strictly against the server-masked source prevents raw PII quotes from sneaking into the brief and guarantees the model and verifier always see the exact same text.
+
+## 2026-12-31 — Stage 2 Checks + Stage 3: React/Vite/Express UI with Fake AI
+
+### Prompts used
+- Stage 2 micro-checks (test-first):
+  1. Security question must trigger for `"customers can order cakes online"`, `"online ordering"`, and `"we take an order on the website"`, and still not for `"in order to"`.
+  2. Masking must leave `"2026-12-31"`, `"15/01/2027"`, `"1,00,000"`, and `"budget 20000-30000"` unchanged.
+  3. Preserve confirmed info in brief display when a field has both a confirmed quote and an unclear quote.
+- Stage 3: Build React + Vite + TypeScript frontend + Express backend following `PLAN.md` API contract with fake AI clearly labelled as sample data, phone-friendly layout, real test/typecheck/build results, and local `git init` + commit in `briefready/` (no push).
+
+### What was done (AI-assisted)
+1. **Test-first Stage 2 checks:** Added the new security triggers and date/amount masking cases to `test/engine.test.ts` and `test/privacy.test.ts` → ran `node --test test/*.test.ts` → **12 pass, 2 fail** as expected:
+   - `"customers can order cakes online"` did not trigger `security`.
+   - `"budget 20000-30000"` falsely matched the bare `\d{5}-\d{5}` phone pattern.
+2. **Fixed both bugs & mixed-status display:**
+   - Tightened `frameworks/technology.json` `security.pattern` to match `\border(ing|s)?\b` except innocent idioms (`in order`, `in order to/for/of`, `alphabetical/chronological/reverse/sort order`, `out of order`).
+   - Tightened `server/privacy.ts` `PHONE_REGEX` so bare `5-5` hyphenated ranges like `20000-30000` are never masked (keeping `+91-98765-43210`, `98765 43210`, `9123456789`, `(415) 555-0199`, `+1-415-555-0142`).
+   - Updated `server/engine.ts` and `server/types.ts` so `quotes` carry their own `status` (`"confirmed"` or `"unclear"`) and `displayValue` preserves confirmed info alongside `(To be confirmed)` — e.g., `see menu (To be confirmed)`.
+   - Re-ran tests → **14 passed, 0 failed**.
+3. **Stage 3 backend (`server/`):**
+   - Pinned Node `26.15.1` in `.node-version` and bounded `engines` (`>=24.0.0 <27.0.0`) in `package.json`.
+   - Added `express`, `react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, and `@types/*` (`npm.cmd install`: 146 packages, 0 vulnerabilities).
+   - Created `server/frameworks.ts`, `server/ai.ts` (fake AI clearly marked `provider: "fake-sample"`, `isSampleData: true`, extracts only exact substrings present in masked text), `server/routes/analyze.ts` (validates limits, always re-masks server-side before calling AI and verifying quotes), `server/index.ts` (security headers, serves `dist/` with Express 5 `/{*splat}` SPA fallback).
+   - Created `test/api.test.ts` (3 HTTP integration tests covering health/frameworks/headers, server-side masking + sample flag + mixed confirmed/unclear preservation, and empty/oversized input rejection).
+4. **Stage 3 frontend (`src/`):**
+   - Created `index.html`, `vite.config.ts`, `tsconfig.json`, `tsconfig.server.json`, `src/types.ts`, `src/api.ts`, `src/main.tsx`, `src/App.tsx`, `src/styles.css`, and components `SourcePanel.tsx`, `BriefView.tsx`, `ChecklistAndQuestions.tsx`.
+   - Clearly displays a **Sample data (Fake AI)** banner, side-by-side masked source text with vague-word + clickable quote highlighting, status text badges + colour, confirmed & unclear quotes separately, editable brief/checklist/questions with copy buttons, P1–P3 questions with top 7 + `"More"`, Clear button, refresh-loses-work note, and mobile-friendly responsive layout (`@media (max-width: 900px)`).
+5. **Added `dist-server/` to `.gitignore`** alongside `node_modules/`, `dist/`, `.env`, `.env.*`, `!.env.example`.
+6. **Ran verification commands:**
+   - `npm.cmd test` → **17 passed, 0 failed**
+   - `npm.cmd run typecheck` (`tsc --noEmit`) → **0 errors**
+   - `npm.cmd run build` (`vite build && tsc -p tsconfig.server.json`) → **0 errors** (`dist/` + `dist-server/` built)
+
+### Problems & notes
+- `npm.cmd install` required running outside the sandbox (network access).
+- npm 11 warned that `esbuild@0.25.12` postinstall script is not covered by `allowScripts`, though `vite build` succeeded cleanly.
+- Browser visual screenshot check not run yet (no headless browser check performed in this turn); verified API routes & compiled production build directly.
+- Stage 6 will add login/logout, Azure SQL sessions, and `X-CSRF-Token` enforcement on `/api/frameworks` and `/api/analyze`.
+
+### Lessons / "Aha" moments
+- Bare `\d{5}-\d{5}` in a phone regex clashes directly with Indian budget ranges like `20000-30000`; removing it while keeping spaced `5 5` and `+CC` formats cleanly protects both budgets and phone numbers.
+- Keeping `status` on each quote object lets the UI show `"see menu"` (Confirmed) and `"delievery tracking"` (Unclear — To be confirmed) side by side without hiding confirmed requirements.
+
+
+
+
+
+

@@ -1,0 +1,24 @@
+{
+  "category": "technology",
+  "label": "Technology",
+  "fields": [
+    { "id": "goal", "stage": "Communication", "label": "Goal", "priority": 1, "question": "What should this product achieve?" },
+    { "id": "users", "stage": "Communication", "label": "Target users", "priority": 2, "question": "Who will use it?" },
+    { "id": "approver", "stage": "Communication", "label": "Approver", "priority": 2, "question": "Who gives final approval?" },
+    { "id": "pages", "stage": "Requirement analysis", "label": "Pages or screens", "priority": 1, "question": "Which pages or screens do you need?" },
+    { "id": "features", "stage": "Requirement analysis", "label": "Features", "priority": 1, "question": "What should users be able to do?" },
+    { "id": "constraints", "stage": "Requirement analysis", "label": "Constraints", "priority": 2, "question": "Is there anything we must use or avoid?" },
+    { "id": "deadline", "stage": "Requirement analysis", "label": "Deadline", "priority": 2, "question": "By what date do you need it?" },
+    { "id": "budget", "stage": "Requirement analysis", "label": "Budget", "priority": 2, "question": "What is your budget?" },
+    { "id": "style", "stage": "Design and modelling", "label": "Style and branding", "priority": 3, "question": "Do you have a logo, colours or reference examples?" },
+    { "id": "content", "stage": "Construction", "label": "Content and material", "priority": 2, "question": "Who will provide text and images?" },
+    { "id": "integrations", "stage": "Construction", "label": "Integrations", "priority": 2, "question": "Must it connect to any other service, such as payments?" },
+    { "id": "done", "stage": "Testing", "label": "Definition of done", "priority": 1, "question": "What must work for you to call it complete?" },
+    { "id": "hosting", "stage": "Deployment", "label": "Hosting and domain", "priority": 2, "question": "Who will arrange and pay for hosting and the domain?" },
+    { "id": "maintenance", "stage": "Deployment", "label": "Handover and maintenance", "priority": 3, "question": "Who will maintain it after launch?" }
+  ],
+  "security": {
+    "pattern": "\\b(log ?in|sign ?up|passwords?|pay(ment)?s?|checkout|personal (data|info(rmation)?)|deliver(y|ies)|contact form|enquiry|inquiry|upload|admin)\\b|(?<!\\bin\\s)(?<!\\balphabetical\\s)(?<!\\bchronological\\s)(?<!\\breverse\\s)(?<!\\bsort\\s)(?<!\\bout of\\s)\\border(ing|s)?\\b(?!\\s+(to|for|of)\\b)",
+    "question": "Who can access customer data, and how should it be protected?"
+  }
+}
