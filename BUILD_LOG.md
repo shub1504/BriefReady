@@ -382,6 +382,24 @@
 8. **Scanned source & built `dist/`:** zero `dangerouslySetInnerHTML`/`innerHTML`/`eval`/`new Function`/WebSockets/open CORS/`.map`/secrets.
 9. **Kept `PENDING_SAVE_KEY` untouched** in `frontend/src/App.tsx`.
 
+## 2027-01-01 — Follow-Ups: `MAX_OUTPUT_TOKENS` 2400, Incomplete Check, Public Form Expiry
+
+### Prompts used
+- Do all relevant follow-ups and report changes without pushing to GitHub yet: raise `MAX_OUTPUT_TOKENS` to 2400 and handle `incomplete_details` truncation cleanly without wasting retries, and add optional `expires_at` (30-day default) to public form links with SQL migration.
+
+### What was done (AI-assisted)
+1. **Wrote failing tests first** in `test/ai.test.ts` and `test/hardening.test.ts` → **14 passed, 3 failed** as expected.
+2. **Raised `MAX_OUTPUT_TOKENS` (`800` → `2400`) & truncation check (`agent/ai.ts`):**
+   - Updated `FoundryInvoker` to return `{ text, incompleteReason }` (keeping plain `string` backwards-compatible).
+   - When `response.status === "incomplete"` and `incomplete_details.reason === "max_output_tokens"`, `runFoundryAgent` stops immediately (**no wasted 2nd retry**) and throws `AiError` (`422`, `AI_OUTPUT_TRUNCATED`) with a clear user message.
+3. **Added 30-day default `expiresAt` to public form links:**
+   - Added `expiresAt?: string | null` on `ProjectForm` (`backend/types.ts`).
+   - `backend/routes/projects.ts` defaults `expiresAt` to 30 days on create/regenerate and accepts explicit ISO timestamp or `null`.
+   - `backend/routes/publicForms.ts` and `backend/store.ts` return `410 FORM_EXPIRED` on both `GET` and `POST /submit` once expired.
+   - `supabase/schema.sql` includes `expires_at timestamptz` plus an idempotent `alter table public.project_forms add column if not exists expires_at timestamptz;` for existing Supabase databases.
+   - Did **not** push to GitHub.
+
+
 
 
 

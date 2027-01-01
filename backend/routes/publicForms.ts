@@ -11,6 +11,12 @@ function handleError(res: Response, err: unknown, fallback: string) {
   res.status(500).json({ error: fallback, code: "INTERNAL_ERROR" });
 }
 
+function isFormExpired(expiresAt?: string | null): boolean {
+  if (!expiresAt) return false;
+  const ts = Date.parse(expiresAt);
+  return Number.isFinite(ts) && ts <= Date.now();
+}
+
 export function createPublicFormsRouter(store: BriefStore) {
   const router = Router();
   const submitLimiter = new FixedWindowLimiter();
@@ -30,6 +36,13 @@ export function createPublicFormsRouter(store: BriefStore) {
       }
 
       res.setHeader("Cache-Control", "no-store");
+      if (isFormExpired(found.form.expiresAt)) {
+        res.status(410).json({
+          error: "This form link has expired. Please ask the project owner for a new link.",
+          code: "FORM_EXPIRED",
+        });
+        return;
+      }
       if (!found.form.isActive) {
         res.status(410).json({
           error: "This form is no longer accepting responses.",
@@ -75,6 +88,13 @@ export function createPublicFormsRouter(store: BriefStore) {
       const found = await store.getPublicForm(token);
       if (!found) {
         res.status(404).json({ error: "Form not found.", code: "FORM_NOT_FOUND" });
+        return;
+      }
+      if (isFormExpired(found.form.expiresAt)) {
+        res.status(410).json({
+          error: "This form link has expired. Please ask the project owner for a new link.",
+          code: "FORM_EXPIRED",
+        });
         return;
       }
       if (!found.form.isActive) {

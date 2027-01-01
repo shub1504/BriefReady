@@ -39,9 +39,13 @@ create table if not exists public.project_forms (
   intro text not null default '',
   questions jsonb not null default '[]'::jsonb,
   is_active boolean not null default true,
+  expires_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Safe migration for existing databases created before expires_at was added:
+alter table public.project_forms add column if not exists expires_at timestamptz;
 
 create unique index if not exists idx_project_forms_project
   on public.project_forms(project_id);

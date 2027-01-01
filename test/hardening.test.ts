@@ -280,3 +280,66 @@ test("XSS payload in user input stays plain text in analyze response and draft e
     assert.equal(/dangerouslySetInnerHTML|innerHTML|document\.write/.test(exportSrc), false);
   });
 });
+
+test("expired public form links return 410 FORM_EXPIRED on GET and submit", async () => {
+  await withServer(
+    async (base) => {
+      const authRes = await fetch(`${base}/api/auth/local`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "owner2@example.com", name: "Owner 2" }),
+      });
+      const { accessToken } = (await authRes.json()) as { accessToken: string };
+      const auth = { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" };
+
+      const createRes = await fetch(`${base}/api/projects`, {
+        method: "POST",
+        headers: auth,
+        body: JSON.stringify({
+          title: "Expiry Test Project",
+          clientName: "Client Y",
+          categories: ["technology"],
+          sources: [],
+          brief: [],
+          questions: [],
+        }),
+      });
+      const { project } = (await createRes.json()) as { project: { id: string } };
+
+      // Default form gets a future 30-day expiresAt
+      const genRes = await fetch(`${base}/api/projects/${project.id}/forms`, {
+        method: "POST",
+        headers: auth,
+        body: JSON.stringify({}),
+      });
+      const { form } = (await genRes.json()) as {
+        form: { shareToken: string; expiresAt?: string | null };
+      };
+      assert.ok(form.expiresAt, "Expected default expiresAt on newly created form");
+      assert.ok(Date.parse(form.expiresAt!) > Date.now() + 25 * 24 * 60 * 60 * 1000);
+
+      // Set expiry in the past
+      const expiredRes = await fetch(`${base}/api/projects/${project.id}/forms`, {
+        method: "POST",
+        headers: auth,
+        body: JSON.stringify({ expiresAt: "2020-01-01T00:00:00.000Z" }),
+      });
+      assert.equal(expiredRes.status, 200);
+
+      const getRes = await fetch(`${base}/api/public/forms/${form.shareToken}`);
+      assert.equal(getRes.status, 410);
+      const getJson = (await getRes.json()) as { code?: string };
+      assert.equal(getJson.code, "FORM_EXPIRED");
+
+      const subRes = await fetch(`${base}/api/public/forms/${form.shareToken}/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientName: "Late", clientNote: "Hello", answers: {} }),
+      });
+      assert.equal(subRes.status, 410);
+      const subJson = (await subRes.json()) as { code?: string };
+      assert.equal(subJson.code, "FORM_EXPIRED");
+    },
+    { SUPABASE_URL: undefined, SUPABASE_ANON_KEY: undefined },
+  );
+});

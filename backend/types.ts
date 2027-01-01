@@ -213,6 +213,7 @@ export type ProjectForm = {
   intro: string;
   questions: FormQuestion[];
   isActive: boolean;
+  expiresAt?: string | null;
   createdAt: string;
   updatedAt: string;
 };
