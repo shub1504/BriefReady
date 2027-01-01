@@ -4,7 +4,7 @@ import { AiError } from "../../agent/ai.ts";
 import { requireAuth, type AuthenticatedRequest } from "../auth.ts";
 import { applyClientUpdateToProject, buildInitialFormQuestions } from "../formUpdate.ts";
 import { maskSources } from "../privacy.ts";
-import { formTitle, projectTitle } from "../../shared/titles.ts";
+import { ensureUniqueProjectTitle, formTitle, projectTitle } from "../../shared/titles.ts";
 import { StoreError, type BriefStore } from "../store.ts";
 import type {
   BriefItem,
@@ -117,9 +117,16 @@ export function createProjectsRouter(store: BriefStore, frameworks: Framework[])
       // Always mask sources server-side before saving
       const { maskedSources } = maskSources(rawSources);
       const brief = Array.isArray(body.brief) ? (body.brief as BriefItem[]) : [];
-      const title = typeof body.title === "string" && body.title.trim()
-        ? body.title.trim().slice(0, 120)
-        : projectTitle({ categories, brief, sources: maskedSources });
+      const existingProjects = await store.listProjects(req.authUser!.id, req.accessToken!);
+      const rawTitle =
+        typeof body.title === "string" && body.title.trim()
+          ? body.title.trim().slice(0, 120)
+          : projectTitle({ categories, brief, sources: maskedSources });
+      const title = ensureUniqueProjectTitle(
+        rawTitle,
+        existingProjects.map((p) => p.title),
+        clientName,
+      );
 
       const now = new Date().toISOString();
       const project: ProjectRecord = {

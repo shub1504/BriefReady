@@ -129,3 +129,89 @@ test("multi-page PDF and Word downloads retain the first and last edited lines",
     assert.match(text,/Edited deliverable number 90/);
   }
 });
+
+test("tabular specification PDF and Word exports include summary and status columns", async () => {
+  const analysis: AnalysisResult = {
+    workflows: [],
+    maskedSources: [{ id: "s1", name: "Email", text: "Need a booking site", maskedCount: 0 }],
+    warnings: [],
+    categories: ["technology"],
+    brief: [
+      {
+        fieldKey: "technology:goal",
+        category: "technology",
+        field: "goal",
+        stage: "Communication",
+        label: "Goal",
+        priority: 1,
+        status: "confirmed",
+        displayValue: "booking site",
+        quotes: [{ text: "booking site", sourceId: "s1", sourceName: "Email", status: "confirmed" }],
+      },
+      {
+        fieldKey: "technology:deadline",
+        category: "technology",
+        field: "deadline",
+        stage: "Requirement analysis",
+        label: "Deadline",
+        priority: 2,
+        status: "unclear",
+        displayValue: "ASAP (To be confirmed)",
+        quotes: [{ text: "ASAP", sourceId: "s1", sourceName: "Email", status: "unclear" }],
+      },
+      {
+        fieldKey: "technology:budget",
+        category: "technology",
+        field: "budget",
+        stage: "Requirement analysis",
+        label: "Budget",
+        priority: 2,
+        status: "missing",
+        displayValue: "To be confirmed",
+        quotes: [],
+      },
+    ],
+    checklist: [],
+    questions: [
+      {
+        fieldKey: "technology:budget",
+        category: "technology",
+        field: "budget",
+        priority: 2,
+        text: "What is your budget?",
+      },
+    ],
+    rejectedQuotes: [],
+    updatedFields: [],
+  };
+
+  const draft = buildDraft(analysis, "Client Spec", { technology: "Technology" }, {}, {}, false);
+  assert.deepEqual(draft.summary, {
+    total: 3,
+    confirmed: 1,
+    toBeConfirmed: 1,
+    missing: 1,
+    readinessPct: 33,
+  });
+  assert.equal(draft.specTables?.[0]?.rows.length, 3);
+  assert.equal(draft.specTables?.[0]?.rows[0]?.confirmed, "booking site");
+  assert.equal(draft.specTables?.[0]?.rows[1]?.toBeConfirmed, "ASAP");
+  assert.equal(draft.specTables?.[0]?.rows[2]?.missing, "Not provided yet");
+
+  const [pdfBlob, docxBlob] = await Promise.all([createPDF(draft), createWord(draft)]);
+  const docs = await extract([
+    { name: "spec.pdf", data: new Uint8Array(await pdfBlob.arrayBuffer()) },
+    { name: "spec.docx", data: new Uint8Array(await docxBlob.arrayBuffer()) },
+  ]);
+  for (const doc of docs) {
+    const text = doc.parts.map((p) => p.text).join(" ").replace(/\s+/g, " ");
+    assert.match(text, /Specification/);
+    assert.match(text, /Confirmed/);
+    assert.match(text, /To be confirmed/);
+    assert.match(text, /Missing/);
+    assert.match(text, /booking site/);
+    assert.match(text, /ASAP/);
+    assert.match(text, /Not provided yet/);
+    assert.match(text, /What is your budget\?/);
+  }
+});

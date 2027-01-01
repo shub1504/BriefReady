@@ -463,8 +463,9 @@ function WorkspaceApp() {
     setLoading(true);
     setError(null);
     try {
+      const requestedTitle = title.trim() || result.projectTitle || projectTitle({ ...result, sources: result.maskedSources });
       const saved = await createProject({
-        title: title.trim() || result.projectTitle || projectTitle(result),
+        title: requestedTitle,
         categories: result.categories,
         sources,
         brief: result.brief,
@@ -481,7 +482,11 @@ function WorkspaceApp() {
       });
       await refreshAccountData();
       await loadSavedProjectIntoWorkspace(saved.id, openFormAfterSave ? "form" : "overview");
-      showToast("Saved to Projects!");
+      showToast(
+        saved.title !== requestedTitle
+          ? `Saved as "${saved.title}" to avoid a duplicate name.`
+          : "Saved to Projects!",
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save project.");
     } finally {
@@ -521,7 +526,7 @@ function WorkspaceApp() {
       const manuallyNamed = result && title.trim() && title !== result.projectTitle;
       const computedTitle = manuallyNamed && !creatingProjectMode
         ? title.trim()
-        : data.projectTitle || projectTitle(data);
+        : data.projectTitle || projectTitle({ ...data, sources: data.maskedSources });
 
       if (creatingProjectMode && user && data.categories.length > 0) {
         const saved = await createProject({
@@ -857,7 +862,7 @@ function WorkspaceApp() {
                   : "Connected to Microsoft Foundry agent"
               }
             >
-              {sample ? "Sample mode" : aiMode ? "Foundry AI" : "Connecting…"}
+              {sample ? "Sample mode" : aiMode ? "Microsoft Foundry" : "Connecting…"}
             </span>
             <button
               type="button"
@@ -1527,7 +1532,7 @@ function WorkspaceApp() {
           <div className="footer-pills mono">
             <span>PII masked</span>
             <span>PDF · DOCX</span>
-            <span>{sample ? "Sample mode" : "Foundry AI"}</span>
+            <span>{sample ? "Sample mode" : "Microsoft Foundry"}</span>
           </div>
           <div className="footer-links">
             <button type="button" onClick={() => navigateSection("quick")}>Quick Brief</button>

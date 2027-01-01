@@ -5,7 +5,13 @@ import { analyzeBatches } from "../backend/batches.ts";
 import { analyzeSources } from "../backend/engine.ts";
 import { loadFrameworks } from "../backend/frameworks.ts";
 import { maskSources } from "../backend/privacy.ts";
-import { formTitle, groundedTitle, projectTitle } from "../shared/titles.ts";
+import {
+  ensureUniqueProjectTitle,
+  extractExplicitTitle,
+  formTitle,
+  groundedTitle,
+  projectTitle,
+} from "../shared/titles.ts";
 
 const frameworks = loadFrameworks();
 process.env.AI_PROVIDER = "fake";
@@ -72,4 +78,85 @@ test("skip unsafe, missing or unsupported suggestions and keep form defaults bri
   assert.equal(formTitle({ ...project, title: "We need a booking website for customers in the next three weeks" }),
     "Booking Website Questions");
   assert.equal(formTitle({ title: "Project brief", categories: [], brief: [] }), "Project Questions");
+});
+
+test("multi-category titles stay specific, stems pass grounding, and generic titles are rejected", async () => {
+  // 3-category request should combine deliverable names rather than "Design & Technology & Writing"
+  const mixed = await sample(
+    "Design a logo in SVG. Build a booking website where customers pay online. Write five SEO blog posts about AI.",
+  );
+  assert.doesNotMatch(mixed.title, /^Design & Technology & Writing$/i);
+  assert.ok(mixed.title.includes("Logo") || mixed.title.includes("Booking"));
+
+  // Singular/plural & stem match for live Foundry titles
+  const src = [{ text: "Customers can book appointments and place orders online." }];
+  assert.equal(groundedTitle("Appointment Booking Website", src), "Appointment Booking Website");
+  assert.equal(groundedTitle("Online Ordering System", src), "Online Ordering System");
+
+  // Generic category names are rejected so they never override specific deliverables
+  for (const generic of ["Technology Project", "Creative Design", "Design & Technology & Writing", "Video"]) {
+    assert.equal(groundedTitle(generic, src), undefined);
+  }
+});
+
+test("explicit titles inside documents or pasted briefs take priority", async () => {
+  assert.equal(
+    extractExplicitTitle([{ text: "Project Name: Harbor Cafe Relaunch\nWe need a site and logo." }]),
+    "Harbor Cafe Relaunch",
+  );
+  assert.equal(
+    extractExplicitTitle([{ text: "Subject: Re: Q2 Dental Clinic Launch\nHi team, please help." }]),
+    "Q2 Dental Clinic Launch",
+  );
+  assert.equal(
+    extractExplicitTitle([{ text: "# Meadow Bakery Website\nNeed online orders by June." }]),
+    "Meadow Bakery Website",
+  );
+  assert.equal(
+    extractExplicitTitle([{ text: "Sunrise Studio Brand & Store\nWe are opening next month." }]),
+    "Sunrise Studio Brand & Store",
+  );
+  // Generic headers and contact-info headings must be skipped
+  assert.equal(
+    extractExplicitTitle([{ text: "Project Brief\nWe need a website for FreshBake." }]),
+    undefined,
+  );
+  assert.equal(
+    extractExplicitTitle([{ text: "Title: [EMAIL_REDACTED] website" }]),
+    undefined,
+  );
+
+  const titled = await sample("Project Name: Harbor Cafe Relaunch\nDesign a logo, build a website, and write blog posts.");
+  assert.equal(titled.title, "Harbor Cafe Relaunch");
+});
+
+test("multi-category brief without explicit title generates smart work name, never category labels", () => {
+  const title = projectTitle({
+    categories: ["creative-design", "technology", "writing-content"],
+    brief: [],
+    sources: [
+      {
+        text: "Our yoga studio wants a fresh visual identity, a class booking site, and weekly newsletters.",
+      },
+    ],
+  });
+  assert.doesNotMatch(title, /Creative Design|Technology Project|Content Writing/i);
+  assert.match(title, /Yoga Studio/i);
+  assert.match(title, /Booking Site|Branding|Newsletters/i);
+});
+
+test("ensureUniqueProjectTitle prevents duplicate project names", () => {
+  assert.equal(ensureUniqueProjectTitle("Booking Website", []), "Booking Website");
+  assert.equal(
+    ensureUniqueProjectTitle("Booking Website", ["Booking Website"], "FreshBake"),
+    "Booking Website — FreshBake",
+  );
+  assert.equal(
+    ensureUniqueProjectTitle("Booking Website", ["booking website"]),
+    "Booking Website (2)",
+  );
+  assert.equal(
+    ensureUniqueProjectTitle("Booking Website", ["Booking Website", "Booking Website (2)"]),
+    "Booking Website (3)",
+  );
 });

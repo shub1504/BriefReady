@@ -65,6 +65,9 @@ export async function analyzeBatches(sources: MaskedSource[], frameworks: Framew
       aggregate.meta.estimatedTokens += result.meta.estimatedTokens;
       aggregate.rejectedPoints.push(...result.rejectedPoints, ...valid.rejectedPoints);
       const candidate = groundedTitle(valid.data.projectTitle, maskedSources);
+      if (candidate && !titles.has(category)) {
+        titles.set(category, candidate);
+      }
       for (const point of valid.data.points) {
         const key = JSON.stringify([category, point.field, point.status, normalise(point.quote)]);
         if (seen.has(key)) continue;
@@ -75,9 +78,6 @@ export async function analyzeBatches(sources: MaskedSource[], frameworks: Framew
         }
         seen.add(key);
         aggregate.rawOutput.points.push({ ...point, sourceId: source.id });
-        if (candidate && point.status === "confirmed" && !titles.has(category)) {
-          titles.set(category, candidate);
-        }
       }
     }
   }

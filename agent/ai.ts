@@ -148,7 +148,7 @@ export function buildAgentPrompt(params: {
     }
     parts.push("Follow these stages in order. Skip absent details. Never transfer another project's facts.");
     parts.push(
-      'Include a top-level "projectTitle" alongside categories and points. Use 2-5 words (max 46 characters) naming the specific deliverable and its subject in plain language. Use words from the source. Omit personal names, contact details, deadlines, prices, instructions and placeholders. Omit the title if the work is unclear.',
+      'Include a top-level "projectTitle" alongside categories and points. Use 2-6 words (max 56 characters) combining the specific subject/brand and deliverable (e.g. "Dental Clinic Booking App" or "YouTube Product Launch Reel"). Never use generic category names like "Technology Project", "Video", or "Design & Writing". Use words from the source. Omit personal emails, phone numbers, deadlines, prices, instructions and placeholders.',
     );
   }
   if (retryHint) {
