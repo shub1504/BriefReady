@@ -62,7 +62,15 @@ const TITLE_CONNECTORS = new Set([
   "guide", "deck", "plan", "service", "page", "pages", "booking", "ordering",
 ]);
 
-function shortName(text: string, maxLen = 46, maxWords = 5): boolean {
+export const PROJECT_TITLE_MIN_WORDS = 2;
+export const PROJECT_TITLE_MAX_WORDS = 5;
+export const PROJECT_TITLE_MAX_CHARS = 46;
+
+function shortName(
+  text: string,
+  maxLen = PROJECT_TITLE_MAX_CHARS,
+  maxWords = PROJECT_TITLE_MAX_WORDS,
+): boolean {
   const words = text.split(" ").filter(Boolean);
   return (
     text.length <= maxLen &&
@@ -177,7 +185,7 @@ export function groundedTitle(value: string | undefined, sources: { text: string
   const title = value?.trim().replace(/\s+/g, " ");
   if (
     !title ||
-    !shortName(title, 62, 7) ||
+    !shortName(title, PROJECT_TITLE_MAX_CHARS, PROJECT_TITLE_MAX_WORDS) ||
     !title.includes(" ") ||
     /\b(?:budget|deadline|asap|instructions?|redacted)\b/i.test(title) ||
     isGenericTitle(title)

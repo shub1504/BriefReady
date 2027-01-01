@@ -313,6 +313,31 @@
 - Created **`README.md`** covering local run, `AI_PROVIDER=fake` without Azure, adding a category via JSON, API contract, done vs left, team ownership from `PLAN.md`, and security/privacy rules.
 - Audited all commits in `git log` for secrets and personal files (no `.env`, no API keys/secrets, no Desktop personal files committed).
 
+## 2027-01-01 — Analysis Accuracy Fixes, Title Limit Alignment, Gym Fixture & `MAX_OUTPUT_TOKENS` Check
+
+### Prompts used
+- Fix BriefReady analysis accuracy without test-specific logic: (1) add rules 12–14 (not needed items, approximate figures, approver name) to `agent/instructions.txt`; (2) align project title limit across `agent/instructions.txt`, `agent/ai.ts`, and `shared/titles.ts`; (3) test-first fix in `agent/sample.ts` for negation (`"we do not need a mobile app"`), approximate budgets (`"around 60000 rupees"`), and `<Name> will approve the work`; (4) add FitZone Gym request as an invented test fixture and run it once against the live Foundry agent; (5) test whether a long multi-page request gets cut off by `MAX_OUTPUT_TOKENS` (800) and report before changing it. Run tests, typecheck, build, commit locally (no push), and stop.
+
+### What was done (AI-assisted)
+1. **Test-first reproduction (`test/sample.test.ts`):** Added 4 tests before editing any code → **0 pass, 4 fail** (confirmed negated `"mobile app"` leaked into `goal`, `"around 60000 rupees"` stayed `missing`, and `"Priya Nair will approve the work"` stayed `missing`).
+2. **Added rules 12–14 to `agent/instructions.txt`** (not needed/excluded items, approximate/hedged figures as `"unclear"`, named approver as `"confirmed"`).
+3. **Aligned title limits via single source of truth (`shared/titles.ts`):** Exported `PROJECT_TITLE_MIN_WORDS = 2`, `PROJECT_TITLE_MAX_WORDS = 5`, `PROJECT_TITLE_MAX_CHARS = 46`; updated `groundedTitle` and `agent/ai.ts` to use those constants (matching `agent/instructions.txt` verbatim). Added matching check in `test/instructions.test.ts`.
+4. **Fixed `agent/sample.ts` & generic `approver` regex in `frameworks/technology.json`:**
+   - Widened `negationBefore` window (40 chars) and verbs (`do not need a`, `don't want`, `will not include`, `without`, `exclude`, etc.).
+   - Added approximate budget pattern (`around`/`about`/`roughly`/`approx`/`up to`/`under`/`over`/`maybe` + number) and tightened `approxHedge` so phrases like `"about AI"` stay `confirmed` (caught by `test/titles.test.ts` returning `"To Be Confirmed Blog Posts"`!).
+   - Updated `technology.json` `approver.confirmed` regex generically for `<First> [Last]` + common approval verbs (`will approve the work`, `will give final approval`, `will sign off`, etc.).
+5. **Live Foundry test 1 — FitZone Gym fixture (`briefready-analyst`, `estTokens=878`, `rejectedQuotes=[]`, `projectTitle="FitZone Gym Booking Website"`, `securityTriggered=true`):**
+   - `constraints` captured `"We do not need a mobile app right now"` (did not pollute `goal`/`features`).
+   - `approver` captured `"Neha Kapoor"` (`confirmed`).
+   - `users` captured `"members"` (noun only).
+   - **Real agent quality observations (no code hacks added):** live agent still returned `status: "confirmed"` for `"around 60000 rupees"` (budget) and `"modern and simple"` (style), and missed duplicating `"Razorpay"` under `integrations` (placed under `features` only).
+6. **Live Foundry test 2 — Long 5-page request truncation check (`MAX_OUTPUT_TOKENS = 800`, NOT changed yet):**
+   - Input: 4,319 chars (`promptChars=6,121`, `input_tokens=2,014`).
+   - Result: **`responseStatus: "incomplete"`**, **`incompleteDetails: { reason: "max_output_tokens" }`**, **`output_tokens: 800`**, `outputChars: 3,346`, `endsWithBrace: false`, **`validJson: false`** (`Unterminated string in JSON at position 3346`).
+   - **Recommendation:** raise `MAX_OUTPUT_TOKENS` (e.g., `2000`–`2500`) and check `incomplete_details.reason === "max_output_tokens"` before retrying so truncated responses don't waste a second doomed call.
+7. **Note on pre-existing test failures:** `test/projects-forms.test.ts` had 2 pre-existing env-sensitive failures (`actual: 'supabase', expected: 'local'`) because local `.env` enables Supabase; untouched here.
+
+
 
 
 
