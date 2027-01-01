@@ -375,7 +375,7 @@ export function createProjectsRouter(store: BriefStore, frameworks: Framework[])
         userId: req.authUser!.id,
         shareToken:
           !existing || regenerate
-            ? crypto.randomBytes(12).toString("base64url")
+            ? crypto.randomBytes(32).toString("base64url")
             : existing.shareToken,
         title:
           typeof body.title === "string" && body.title.trim()

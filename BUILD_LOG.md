@@ -363,6 +363,26 @@
    - `sessionStorage`: found `LOCAL_AUTH_KEY` (local demo auth token only) and **`PENDING_SAVE_KEY`** (`frontend/src/App.tsx` lines 276, 278, 444) — only written right before a **Google OAuth redirect** so a brief survives the redirect (15-min expiry, immediately removed on restore). Left untouched per instruction to report before changing.
 6. **Updated `PLAN.md` and `README.md`** to describe Quick mode, Saved mode, Supabase (instead of Azure SQL), rate limits, production guards, and RLS isolation.
 
+## 2027-01-01 — Pre-Deployment Security Hardening Pass
+
+### Prompts used
+- Full pre-deployment security hardening pass (tests first), keeping Quick mode & Saved mode working, keeping `PENDING_SAVE_KEY` as-is: route/static/WS inventory, sensitive-path & traversal probe, minimal `/api/config` & `/api/frameworks`, public form token entropy & scoping, HSTS/CSP/error-handling/no-CORS/no-source-maps, XSS check, `dist/` & git history secret scan, `npm audit`, and making the 2 `test/projects-forms.test.ts` tests independent of local `.env`. Commit locally, do not push or deploy.
+
+### What was done (AI-assisted)
+1. **Wrote `test/hardening.test.ts` first** → **2 passed, 5 failed** (caught every real gap below).
+2. **Stripped internal regexes from `GET /api/frameworks`** (`backend/index.ts`) — returns only `{ id, stage, label, priority, question }` per field (no `confirmed`, `unclear`, `condition`, `detection`, `security`, or `workflow`).
+3. **Blocked sensitive paths, dotfiles, traversal, and `.map` files** (`backend/index.ts`) — explicit middleware returns JSON `404` for dotfiles, `..`, `*.map`, `/server`, `/backend`, `/agent`, `/shared`, `/data`, `/supabase`, `/frameworks`, `/node_modules`, `/test`, `/package.json`, `/package-lock.json`, `/tsconfig.json`, `BUILD_LOG.md`, `PLAN.md`, `README.md`; SPA fallback ignores paths containing `.` in the final segment; `express.static` uses `{ dotfiles: "deny" }`.
+4. **Added security headers & clean JSON error handlers** (`backend/index.ts`, `frontend/vite.config.ts`):
+   - Added `Strict-Transport-Security: max-age=31536000; includeSubDomains` (production), `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin` alongside existing `nosniff`, `DENY`, `no-referrer`, CSP, and no open CORS.
+   - Added explicit JSON `400`/`413` body-parser error handler and final `500` error handler (no HTML error pages or stack traces).
+   - Explicitly set `sourcemap: false` in `frontend/vite.config.ts`.
+5. **Upgraded public form share tokens** (`backend/routes/projects.ts`) from `randomBytes(12)` (96-bit / 16 chars) to **`randomBytes(32)` (256-bit / 43 chars)**. Verified tokens are not listable, revocable (`isActive: false` → `410`, `regenerateLink: true` → old link `404`), and expose only form fields + `projectTitle` + `clientName`.
+6. **Made `test/projects-forms.test.ts` independent of local `.env`** (clears `SUPABASE_*` inside `withTempServer` and restores in `finally`).
+7. **Ran `npm.cmd audit` (read-only):** `found 0 vulnerabilities`.
+8. **Scanned source & built `dist/`:** zero `dangerouslySetInnerHTML`/`innerHTML`/`eval`/`new Function`/WebSockets/open CORS/`.map`/secrets.
+9. **Kept `PENDING_SAVE_KEY` untouched** in `frontend/src/App.tsx`.
+
+
 
 
 
