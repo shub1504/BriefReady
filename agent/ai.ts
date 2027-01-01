@@ -2,6 +2,11 @@ import { sampleAnalysis } from "./sample.ts";
 import { AIProjectClient } from "@azure/ai-projects";
 import { DefaultAzureCredential } from "@azure/identity";
 import { validateAiOutput } from "../backend/engine.ts";
+import {
+  PROJECT_TITLE_MAX_CHARS,
+  PROJECT_TITLE_MAX_WORDS,
+  PROJECT_TITLE_MIN_WORDS,
+} from "../shared/titles.ts";
 import type {
   AiOutput,
   Framework,
@@ -23,12 +28,19 @@ export type AgentCallResult = {
   meta: AgentCallMeta;
 };
 
+export type FoundryInvokeOutput =
+  | string
+  | {
+      text: string;
+      incompleteReason?: string | null;
+    };
+
 export type FoundryInvoker = (params: {
   prompt: string;
   maxOutputTokens: number;
-}) => Promise<string>;
+}) => Promise<FoundryInvokeOutput>;
 
-export const MAX_OUTPUT_TOKENS = 800;
+export const MAX_OUTPUT_TOKENS = 2400;
 
 export class AiError extends Error {
   readonly status: number;
@@ -148,7 +160,7 @@ export function buildAgentPrompt(params: {
     }
     parts.push("Follow these stages in order. Skip absent details. Never transfer another project's facts.");
     parts.push(
-      'Include a top-level "projectTitle" alongside categories and points. Use 2-6 words (max 56 characters) combining the specific subject/brand and deliverable (e.g. "Dental Clinic Booking App" or "YouTube Product Launch Reel"). Never use generic category names like "Technology Project", "Video", or "Design & Writing". Use words from the source. Omit personal emails, phone numbers, deadlines, prices, instructions and placeholders.',
+      `Include a top-level "projectTitle" alongside categories and points. Use ${PROJECT_TITLE_MIN_WORDS}-${PROJECT_TITLE_MAX_WORDS} words (max ${PROJECT_TITLE_MAX_CHARS} characters) combining the specific subject/brand and deliverable (e.g. "Dental Clinic Booking App" or "YouTube Product Launch Reel"). Never use generic category names like "Technology Project", "Video", or "Design & Writing". Use words from the source. Omit personal emails, phone numbers, deadlines, prices, instructions and placeholders.`,
     );
   }
   if (retryHint) {
@@ -211,7 +223,13 @@ function createDefaultFoundryInvoker(): FoundryInvoker {
       },
     );
 
-    return response.output_text ?? "";
+    return {
+      text: response.output_text ?? "",
+      incompleteReason:
+        response.status === "incomplete"
+          ? (response.incomplete_details?.reason ?? "incomplete")
+          : null,
+    };
   };
 }
 
@@ -240,15 +258,28 @@ export async function runFoundryAgent(params: {
     });
     totalEstimatedTokens += estimateTokens(prompt);
 
-    let rawText: string;
+    let invokeOutput: FoundryInvokeOutput;
     try {
-      rawText = await invoke({ prompt, maxOutputTokens: MAX_OUTPUT_TOKENS });
+      invokeOutput = await invoke({ prompt, maxOutputTokens: MAX_OUTPUT_TOKENS });
     } catch (err) {
       // Do NOT retry 429 or auth errors immediately.
       throw mapFoundryError(err);
     }
 
+    const rawText = typeof invokeOutput === "string" ? invokeOutput : invokeOutput.text;
+    const incompleteReason =
+      typeof invokeOutput === "string" ? null : (invokeOutput.incompleteReason ?? null);
+
     totalEstimatedTokens += estimateTokens(rawText);
+
+    // Stop immediately on truncation instead of burning a doomed second call.
+    if (incompleteReason === "max_output_tokens") {
+      throw new AiError(
+        "This request produced too many details to fit in one analysis pass. Please split it into smaller sections and try again — your text is safe.",
+        422,
+        "AI_OUTPUT_TRUNCATED",
+      );
+    }
 
     try {
       const parsed = parseJsonObject(rawText);

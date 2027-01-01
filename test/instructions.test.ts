@@ -30,6 +30,32 @@ test("agent/instructions.txt is category-agnostic and has no hardcoded field lis
   assert.match(instructions, /never output "missing"/i);
   assert.match(instructions, /quote ONLY the words naming the users or audience/i);
   assert.match(instructions, /\{"categories": \[\], "points": \[\]\}/);
+  // Rules 12-14
+  assert.match(instructions, /^12\./m);
+  assert.match(instructions, /^13\./m);
+  assert.match(instructions, /^14\./m);
+  assert.match(instructions, /not needed|excluded|out of scope/i);
+  assert.match(instructions, /approximate|hedged/i);
+  assert.match(instructions, /approver/i);
+});
+
+test("project title limits match across instructions.txt, agent/ai.ts, and shared/titles.ts", async () => {
+  const { PROJECT_TITLE_MIN_WORDS, PROJECT_TITLE_MAX_WORDS, PROJECT_TITLE_MAX_CHARS } = await import(
+    "../shared/titles.ts"
+  );
+  assert.match(
+    instructions,
+    new RegExp(`${PROJECT_TITLE_MIN_WORDS}-${PROJECT_TITLE_MAX_WORDS} words and at most ${PROJECT_TITLE_MAX_CHARS} characters`),
+  );
+  const prompt = buildAgentPrompt({
+    maskedSources: [{ id: "1", name: "Request", text: "Build a booking website.", maskedCount: 0 }],
+    frameworks: loadFrameworks().filter((f) => f.category === "technology"),
+    requestedCategories: ["technology"],
+  });
+  assert.match(
+    prompt,
+    new RegExp(`${PROJECT_TITLE_MIN_WORDS}-${PROJECT_TITLE_MAX_WORDS} words \\(max ${PROJECT_TITLE_MAX_CHARS} characters\\)`),
+  );
 });
 
 test("temporary dummy category JSON works with zero AI or engine code changes", () => {

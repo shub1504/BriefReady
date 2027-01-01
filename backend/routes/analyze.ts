@@ -1,7 +1,15 @@
 import { Router } from "express";
 import { AiError } from "../../agent/ai.ts";
+import { optionalAuthUser } from "../auth.ts";
 import { analyzeBatches } from "../batches.ts";
 import { analyzeSources } from "../engine.ts";
+import {
+  FixedWindowLimiter,
+  getClientIp,
+  getRateLimits,
+  secondsUntilNextUtcDay,
+  utcDayKey,
+} from "../rateLimit.ts";
 import { workflowReport } from "../workflows.ts";
 import { projectTitle } from "../../shared/titles.ts";
 import { maskSources } from "../privacy.ts";
@@ -13,8 +21,12 @@ export const MAX_SOURCES_COUNT = 20;
 export function createAnalyzeRouter(frameworks: Framework[]) {
   const router = Router();
   const validCategories = new Set(frameworks.map((f) => f.category));
+  const minuteLimiter = new FixedWindowLimiter();
+  const dayLimiter = new FixedWindowLimiter();
+  const globalDailyLimiter = new FixedWindowLimiter();
 
-  // NOTE: Stage 6 adds session auth + X-CSRF-Token verification middleware before this route.
+  // Quick mode stays intentionally open without sign-in; protected by per-IP limits
+  // (higher limits for server-verified signed-in users) and a global daily AI cap.
   router.post("/analyze", async (req, res) => {
     try {
       const body = req.body as Record<string, unknown> | undefined;
@@ -104,6 +116,53 @@ export function createAnalyzeRouter(frameworks: Framework[]) {
           }
           requestedCategories = filtered;
         }
+      }
+
+      // Apply abuse limits AFTER input validation so empty/400/413 typos don't spend quota.
+      const limits = getRateLimits();
+      const user = await optionalAuthUser(req);
+      const actorKey = user ? `user:${user.id}` : `ip:${getClientIp(req)}`;
+      const perMin = user ? limits.analyzeAuthPerMin : limits.analyzeAnonPerMin;
+      const perDay = user ? limits.analyzeAuthPerDay : limits.analyzeAnonPerDay;
+
+      const minCheck = minuteLimiter.check(actorKey, perMin, 60_000);
+      if (!minCheck.allowed) {
+        res.setHeader("Retry-After", String(minCheck.retryAfterSeconds));
+        res.status(429).json({
+          error: user
+            ? `You've reached the analysis limit (${perMin}/min). Please wait ${minCheck.retryAfterSeconds}s and try again.`
+            : `Quick mode limit reached (${perMin} analyses/min). Please wait ${minCheck.retryAfterSeconds}s, or sign in for higher limits.`,
+          code: "RATE_LIMITED",
+        });
+        return;
+      }
+
+      const dayMs = secondsUntilNextUtcDay() * 1000;
+      const actorDayCheck = dayLimiter.check(`${utcDayKey()}:${actorKey}`, perDay, dayMs);
+      if (!actorDayCheck.allowed) {
+        res.setHeader("Retry-After", String(actorDayCheck.retryAfterSeconds));
+        res.status(429).json({
+          error: user
+            ? `You've reached your daily analysis limit (${perDay}/day). Please try again tomorrow.`
+            : `Daily Quick mode limit reached (${perDay}/day). Please try again tomorrow, or sign in for higher limits.`,
+          code: "RATE_LIMITED",
+        });
+        return;
+      }
+
+      const globalCheck = globalDailyLimiter.check(
+        `global:${utcDayKey()}`,
+        limits.aiDailyCap,
+        dayMs,
+      );
+      if (!globalCheck.allowed) {
+        res.setHeader("Retry-After", String(globalCheck.retryAfterSeconds));
+        res.status(429).json({
+          error:
+            "BriefReady has reached its daily AI analysis cap for today to protect service availability. Please try again tomorrow.",
+          code: "DAILY_CAP_REACHED",
+        });
+        return;
       }
 
       // Server-side re-masking ALWAYS runs before calling the AI agent (never trusts client masking).

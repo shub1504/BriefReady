@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { getAiMode } from "../../agent/ai.ts";
 import { issueLocalSession, requireAuth, type AuthenticatedRequest } from "../auth.ts";
-import { getAuthConfig } from "../config.ts";
+import { getAuthConfig, isProduction } from "../config.ts";
 
 export function createAuthRouter() {
   const router = Router();
@@ -24,9 +24,9 @@ export function createAuthRouter() {
 
   router.post("/auth/local", (req, res) => {
     const config = getAuthConfig();
-    if (config.authMode !== "local") {
+    if (isProduction() || config.authMode !== "local") {
       res.status(404).json({
-        error: "Local demo login is disabled when Supabase auth is configured.",
+        error: "Local demo login is disabled in this environment.",
         code: "LOCAL_AUTH_DISABLED",
       });
       return;

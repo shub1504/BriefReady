@@ -369,13 +369,22 @@ export function createProjectsRouter(store: BriefStore, frameworks: Framework[])
 
       const now = new Date().toISOString();
       const regenerate = body.regenerateLink === true;
+      const defaultExpiry = () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      let expiresAt: string | null = existing?.expiresAt ?? defaultExpiry();
+      if (regenerate && body.expiresAt === undefined) {
+        expiresAt = defaultExpiry();
+      } else if (body.expiresAt === null) {
+        expiresAt = null;
+      } else if (typeof body.expiresAt === "string" && Number.isFinite(Date.parse(body.expiresAt))) {
+        expiresAt = new Date(body.expiresAt).toISOString();
+      }
       const form: ProjectForm = {
         id: existing?.id ?? crypto.randomUUID(),
         projectId: detail.project.id,
         userId: req.authUser!.id,
         shareToken:
           !existing || regenerate
-            ? crypto.randomBytes(12).toString("base64url")
+            ? crypto.randomBytes(32).toString("base64url")
             : existing.shareToken,
         title:
           typeof body.title === "string" && body.title.trim()
@@ -388,6 +397,7 @@ export function createProjectsRouter(store: BriefStore, frameworks: Framework[])
               "Please fill out the missing project details below so we can finalize the scope and timeline.",
         questions: parsedQuestions,
         isActive: body.isActive !== undefined ? Boolean(body.isActive) : existing?.isActive ?? true,
+        expiresAt,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       };

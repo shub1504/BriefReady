@@ -313,6 +313,96 @@
 - Created **`README.md`** covering local run, `AI_PROVIDER=fake` without Azure, adding a category via JSON, API contract, done vs left, team ownership from `PLAN.md`, and security/privacy rules.
 - Audited all commits in `git log` for secrets and personal files (no `.env`, no API keys/secrets, no Desktop personal files committed).
 
+## 2027-01-01 — Analysis Accuracy Fixes, Title Limit Alignment, Gym Fixture & `MAX_OUTPUT_TOKENS` Check
+
+### Prompts used
+- Fix BriefReady analysis accuracy without test-specific logic: (1) add rules 12–14 (not needed items, approximate figures, approver name) to `agent/instructions.txt`; (2) align project title limit across `agent/instructions.txt`, `agent/ai.ts`, and `shared/titles.ts`; (3) test-first fix in `agent/sample.ts` for negation (`"we do not need a mobile app"`), approximate budgets (`"around 60000 rupees"`), and `<Name> will approve the work`; (4) add FitZone Gym request as an invented test fixture and run it once against the live Foundry agent; (5) test whether a long multi-page request gets cut off by `MAX_OUTPUT_TOKENS` (800) and report before changing it. Run tests, typecheck, build, commit locally (no push), and stop.
+
+### What was done (AI-assisted)
+1. **Test-first reproduction (`test/sample.test.ts`):** Added 4 tests before editing any code → **0 pass, 4 fail** (confirmed negated `"mobile app"` leaked into `goal`, `"around 60000 rupees"` stayed `missing`, and `"Priya Nair will approve the work"` stayed `missing`).
+2. **Added rules 12–14 to `agent/instructions.txt`** (not needed/excluded items, approximate/hedged figures as `"unclear"`, named approver as `"confirmed"`).
+3. **Aligned title limits via single source of truth (`shared/titles.ts`):** Exported `PROJECT_TITLE_MIN_WORDS = 2`, `PROJECT_TITLE_MAX_WORDS = 5`, `PROJECT_TITLE_MAX_CHARS = 46`; updated `groundedTitle` and `agent/ai.ts` to use those constants (matching `agent/instructions.txt` verbatim). Added matching check in `test/instructions.test.ts`.
+4. **Fixed `agent/sample.ts` & generic `approver` regex in `frameworks/technology.json`:**
+   - Widened `negationBefore` window (40 chars) and verbs (`do not need a`, `don't want`, `will not include`, `without`, `exclude`, etc.).
+   - Added approximate budget pattern (`around`/`about`/`roughly`/`approx`/`up to`/`under`/`over`/`maybe` + number) and tightened `approxHedge` so phrases like `"about AI"` stay `confirmed` (caught by `test/titles.test.ts` returning `"To Be Confirmed Blog Posts"`!).
+   - Updated `technology.json` `approver.confirmed` regex generically for `<First> [Last]` + common approval verbs (`will approve the work`, `will give final approval`, `will sign off`, etc.).
+5. **Live Foundry test 1 — FitZone Gym fixture (`briefready-analyst`, `estTokens=878`, `rejectedQuotes=[]`, `projectTitle="FitZone Gym Booking Website"`, `securityTriggered=true`):**
+   - `constraints` captured `"We do not need a mobile app right now"` (did not pollute `goal`/`features`).
+   - `approver` captured `"Neha Kapoor"` (`confirmed`).
+   - `users` captured `"members"` (noun only).
+   - **Real agent quality observations (no code hacks added):** live agent still returned `status: "confirmed"` for `"around 60000 rupees"` (budget) and `"modern and simple"` (style), and missed duplicating `"Razorpay"` under `integrations` (placed under `features` only).
+6. **Live Foundry test 2 — Long 5-page request truncation check (`MAX_OUTPUT_TOKENS = 800`, NOT changed yet):**
+   - Input: 4,319 chars (`promptChars=6,121`, `input_tokens=2,014`).
+   - Result: **`responseStatus: "incomplete"`**, **`incompleteDetails: { reason: "max_output_tokens" }`**, **`output_tokens: 800`**, `outputChars: 3,346`, `endsWithBrace: false`, **`validJson: false`** (`Unterminated string in JSON at position 3346`).
+   - **Recommendation:** raise `MAX_OUTPUT_TOKENS` (e.g., `2000`–`2500`) and check `incomplete_details.reason === "max_output_tokens"` before retrying so truncated responses don't waste a second doomed call.
+7. **Note on pre-existing test failures:** `test/projects-forms.test.ts` had 2 pre-existing env-sensitive failures (`actual: 'supabase', expected: 'local'`) because local `.env` enables Supabase; untouched here.
+
+## 2027-01-01 — Deployment Security Hardening (Quick Mode + Saved Mode / Supabase)
+
+### Prompts used
+- Make BriefReady safe to deploy (tests first), keeping both Quick mode (no sign-in, nothing stored) and Saved mode (Supabase Google/email sign-in). Keep `/api/analyze` and `/api/upload` open without login, add per-IP limits + global daily AI cap + Render proxy IP handling, disable `/api/auth/local` in production and refuse to start without Supabase config, check Quick-mode storage (`frontend/src/draft.ts` and `PENDING_SAVE_KEY` redirect stash), verify `SUPABASE_SERVICE_ROLE_KEY` never reaches frontend and RLS protects user projects, and update `PLAN.md`/`README.md` for dual modes + Supabase. Run tests, typecheck, build, commit locally (no push), and stop.
+
+### What was done (AI-assisted)
+1. **Wrote `test/security.test.ts` first** (failed initially because `assertProductionConfig` didn't exist yet).
+2. **Added `backend/rateLimit.ts`** (bounded in-memory fixed-window limiter, `Retry-After` headers, clear `429` messages, env overrides):
+   - `/api/analyze`: anon 6/min & 25/day per IP; verified signed-in 15/min & 80/day per user; global `AI_DAILY_CAP` (300/UTC day). Applied *after* basic input validation.
+   - `/api/upload`: anon 10/min per IP; verified signed-in 20/min per user.
+   - `/api/public/forms/:token/submit`: 10/min per IP.
+3. **Hardened Render proxy & production startup (`backend/index.ts`, `backend/config.ts`, `backend/auth.ts`, `backend/routes/auth.ts`):**
+   - Set `app.set("trust proxy", 1)` so spoofed leftmost `X-Forwarded-For` headers cannot bypass per-IP limits.
+   - Added `isProduction()` and `assertProductionConfig()` — refuses to start in production without `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+   - Explicitly disabled `POST /api/auth/local`, `issueLocalSession()`, and `verifyLocalToken()` when `NODE_ENV=production`.
+   - Added `optionalAuthUser(req)` so higher signed-in limits require a server-verified token (fake Bearer tokens stay on anonymous limits).
+4. **Fixed Supabase RLS bypass (`backend/store.ts`):**
+   - Found that `SupabaseStore.ownerClient()` used `SUPABASE_SERVICE_ROLE_KEY` whenever present, bypassing RLS for signed-in user requests.
+   - Changed `ownerClient()` to **always** use `this.anonKey` + `Authorization: Bearer ${token}` so Postgres RLS (`auth.uid() = user_id`) enforces isolation on all 4 tables (`projects`, `project_forms`, `form_submissions`, `notifications`). Reserved `serviceClient()` strictly for unauthenticated public client form routes.
+5. **Quick-mode storage audit (reported without changing `App.tsx`):**
+   - `frontend/src/draft.ts`: clean (zero storage calls).
+   - Quick mode backend routes: write no DB rows, no `data/` files, no request/file logs.
+   - `localStorage`: only `briefready-theme` (`"dark"` / `"light"`).
+   - `sessionStorage`: found `LOCAL_AUTH_KEY` (local demo auth token only) and **`PENDING_SAVE_KEY`** (`frontend/src/App.tsx` lines 276, 278, 444) — only written right before a **Google OAuth redirect** so a brief survives the redirect (15-min expiry, immediately removed on restore). Left untouched per instruction to report before changing.
+6. **Updated `PLAN.md` and `README.md`** to describe Quick mode, Saved mode, Supabase (instead of Azure SQL), rate limits, production guards, and RLS isolation.
+
+## 2027-01-01 — Pre-Deployment Security Hardening Pass
+
+### Prompts used
+- Full pre-deployment security hardening pass (tests first), keeping Quick mode & Saved mode working, keeping `PENDING_SAVE_KEY` as-is: route/static/WS inventory, sensitive-path & traversal probe, minimal `/api/config` & `/api/frameworks`, public form token entropy & scoping, HSTS/CSP/error-handling/no-CORS/no-source-maps, XSS check, `dist/` & git history secret scan, `npm audit`, and making the 2 `test/projects-forms.test.ts` tests independent of local `.env`. Commit locally, do not push or deploy.
+
+### What was done (AI-assisted)
+1. **Wrote `test/hardening.test.ts` first** → **2 passed, 5 failed** (caught every real gap below).
+2. **Stripped internal regexes from `GET /api/frameworks`** (`backend/index.ts`) — returns only `{ id, stage, label, priority, question }` per field (no `confirmed`, `unclear`, `condition`, `detection`, `security`, or `workflow`).
+3. **Blocked sensitive paths, dotfiles, traversal, and `.map` files** (`backend/index.ts`) — explicit middleware returns JSON `404` for dotfiles, `..`, `*.map`, `/server`, `/backend`, `/agent`, `/shared`, `/data`, `/supabase`, `/frameworks`, `/node_modules`, `/test`, `/package.json`, `/package-lock.json`, `/tsconfig.json`, `BUILD_LOG.md`, `PLAN.md`, `README.md`; SPA fallback ignores paths containing `.` in the final segment; `express.static` uses `{ dotfiles: "deny" }`.
+4. **Added security headers & clean JSON error handlers** (`backend/index.ts`, `frontend/vite.config.ts`):
+   - Added `Strict-Transport-Security: max-age=31536000; includeSubDomains` (production), `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin` alongside existing `nosniff`, `DENY`, `no-referrer`, CSP, and no open CORS.
+   - Added explicit JSON `400`/`413` body-parser error handler and final `500` error handler (no HTML error pages or stack traces).
+   - Explicitly set `sourcemap: false` in `frontend/vite.config.ts`.
+5. **Upgraded public form share tokens** (`backend/routes/projects.ts`) from `randomBytes(12)` (96-bit / 16 chars) to **`randomBytes(32)` (256-bit / 43 chars)**. Verified tokens are not listable, revocable (`isActive: false` → `410`, `regenerateLink: true` → old link `404`), and expose only form fields + `projectTitle` + `clientName`.
+6. **Made `test/projects-forms.test.ts` independent of local `.env`** (clears `SUPABASE_*` inside `withTempServer` and restores in `finally`).
+7. **Ran `npm.cmd audit` (read-only):** `found 0 vulnerabilities`.
+8. **Scanned source & built `dist/`:** zero `dangerouslySetInnerHTML`/`innerHTML`/`eval`/`new Function`/WebSockets/open CORS/`.map`/secrets.
+9. **Kept `PENDING_SAVE_KEY` untouched** in `frontend/src/App.tsx`.
+
+## 2027-01-01 — Follow-Ups: `MAX_OUTPUT_TOKENS` 2400, Incomplete Check, Public Form Expiry
+
+### Prompts used
+- Do all relevant follow-ups and report changes without pushing to GitHub yet: raise `MAX_OUTPUT_TOKENS` to 2400 and handle `incomplete_details` truncation cleanly without wasting retries, and add optional `expires_at` (30-day default) to public form links with SQL migration.
+
+### What was done (AI-assisted)
+1. **Wrote failing tests first** in `test/ai.test.ts` and `test/hardening.test.ts` → **14 passed, 3 failed** as expected.
+2. **Raised `MAX_OUTPUT_TOKENS` (`800` → `2400`) & truncation check (`agent/ai.ts`):**
+   - Updated `FoundryInvoker` to return `{ text, incompleteReason }` (keeping plain `string` backwards-compatible).
+   - When `response.status === "incomplete"` and `incomplete_details.reason === "max_output_tokens"`, `runFoundryAgent` stops immediately (**no wasted 2nd retry**) and throws `AiError` (`422`, `AI_OUTPUT_TRUNCATED`) with a clear user message.
+3. **Added 30-day default `expiresAt` to public form links:**
+   - Added `expiresAt?: string | null` on `ProjectForm` (`backend/types.ts`).
+   - `backend/routes/projects.ts` defaults `expiresAt` to 30 days on create/regenerate and accepts explicit ISO timestamp or `null`.
+   - `backend/routes/publicForms.ts` and `backend/store.ts` return `410 FORM_EXPIRED` on both `GET` and `POST /submit` once expired.
+   - `supabase/schema.sql` includes `expires_at timestamptz` plus an idempotent `alter table public.project_forms add column if not exists expires_at timestamptz;` for existing Supabase databases.
+   - Did **not** push to GitHub.
+
+
+
+
+
 
 
 

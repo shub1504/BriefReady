@@ -253,6 +253,13 @@ export class LocalJsonStore implements BriefStore {
       if (!form) {
         throw new StoreError("Form link was not found or has been deleted.", 404, "FORM_NOT_FOUND");
       }
+      if (form.expiresAt && Number.isFinite(Date.parse(form.expiresAt)) && Date.parse(form.expiresAt) <= Date.now()) {
+        throw new StoreError(
+          "This form link has expired. Please ask the project owner for a new link.",
+          410,
+          "FORM_EXPIRED",
+        );
+      }
       if (!form.isActive) {
         throw new StoreError("This form is currently closed to new responses.", 410, "FORM_CLOSED");
       }
@@ -411,6 +418,7 @@ function rowToForm(row: Record<string, unknown>): ProjectForm {
     intro: String(row.intro ?? ""),
     questions: (row.questions as ProjectForm["questions"]) ?? [],
     isActive: Boolean(row.is_active),
+    expiresAt: row.expires_at ? String(row.expires_at) : null,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
   };
@@ -456,11 +464,8 @@ export class SupabaseStore implements BriefStore {
   }
 
   private ownerClient(token: string): SupabaseClient {
-    if (this.serviceKey) {
-      return createClient(this.url, this.serviceKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-    }
+    // Always authenticate signed-in user queries with anonKey + user Bearer JWT
+    // so Supabase Row Level Security (auth.uid() = user_id) is enforced at the database layer.
     return createClient(this.url, this.anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { headers: { Authorization: `Bearer ${token}` } },
@@ -618,6 +623,7 @@ export class SupabaseStore implements BriefStore {
       intro: form.intro,
       questions: form.questions,
       is_active: form.isActive,
+      expires_at: form.expiresAt ?? null,
       created_at: form.createdAt,
       updated_at: form.updatedAt,
     };
@@ -675,6 +681,13 @@ export class SupabaseStore implements BriefStore {
       throw new StoreError("Form link was not found or has been deleted.", 404, "FORM_NOT_FOUND");
     }
     const form = rowToForm(formRow as Record<string, unknown>);
+    if (form.expiresAt && Number.isFinite(Date.parse(form.expiresAt)) && Date.parse(form.expiresAt) <= Date.now()) {
+      throw new StoreError(
+        "This form link has expired. Please ask the project owner for a new link.",
+        410,
+        "FORM_EXPIRED",
+      );
+    }
     if (!form.isActive) {
       throw new StoreError("This form is currently closed to new responses.", 410, "FORM_CLOSED");
     }

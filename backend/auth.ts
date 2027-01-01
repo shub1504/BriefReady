@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
-import { getAuthConfig } from "./config.ts";
+import { getAuthConfig, isProduction } from "./config.ts";
 import type { AuthUser } from "./types.ts";
 
 export interface AuthenticatedRequest extends Request {
@@ -25,10 +25,17 @@ function signPayload(encoded: string): string {
 }
 
 /**
- * Issues a signed local session token when Supabase env vars are not configured.
- * Allows end-to-end local testing of Projects, Forms, and Notifications offline.
+ * Issues a signed local session token ONLY in non-production dev/test mode
+ * when Supabase env vars are not configured. Never allowed in production.
  */
-export function issueLocalSession(email: string, name?: string): { accessToken: string; user: AuthUser } {
+export function issueLocalSession(
+  email: string,
+  name?: string,
+): { accessToken: string; user: AuthUser } {
+  if (isProduction()) {
+    throw new Error("Local demo login is disabled in production.");
+  }
+
   const cleanEmail = email.trim().toLowerCase();
   const id = crypto
     .createHash("sha256")
@@ -54,6 +61,7 @@ export function issueLocalSession(email: string, name?: string): { accessToken: 
 }
 
 function verifyLocalToken(token: string): AuthUser | null {
+  if (isProduction()) return null;
   if (!token.startsWith("local.")) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -78,7 +86,10 @@ function verifyLocalToken(token: string): AuthUser | null {
 export async function verifyAccessToken(token: string): Promise<AuthUser | null> {
   const config = getAuthConfig();
   if (config.authMode === "local") {
-    return verifyLocalToken(token);
+    return isProduction() ? null : verifyLocalToken(token);
+  }
+  if (!config.supabaseUrl || !config.supabaseAnonKey) {
+    return null;
   }
 
   try {
@@ -102,6 +113,18 @@ export async function verifyAccessToken(token: string): Promise<AuthUser | null>
   } catch {
     return null;
   }
+}
+
+/**
+ * Optionally verifies a Bearer token on public/Quick-mode endpoints so signed-in
+ * users can receive higher rate limits without ever trusting client-supplied flags.
+ */
+export async function optionalAuthUser(req: Request): Promise<AuthUser | null> {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith("Bearer ")) return null;
+  const token = header.slice(7).trim();
+  if (!token) return null;
+  return verifyAccessToken(token);
 }
 
 export async function requireAuth(

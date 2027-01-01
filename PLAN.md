@@ -1,7 +1,18 @@
 # BriefReady — Plan & API Contract (Team Codetrix)
 
-> Status: **Stage 1 complete — waiting for official build-window confirmation before starting Stage 2.**
-> Stack: React + Vite + TypeScript, Node.js + Express (single Render free web service), **Microsoft Foundry prompt agent** (`briefready-analyst` on resource `<your-foundry-resource>`, project `<your-foundry-project>`, resource group `<your-resource-group>`, UAE North — Azure for Students), Azure SQL Database free offer (planned for accounts, sessions and opt-in projects). No AWS or Amplify.
+> Status: **Active — Quick mode & Saved mode hardened for deployment.**
+> Stack: React + Vite + TypeScript, Node.js + Express (single Render free web service), **Microsoft Foundry prompt agent** (`briefready-analyst` on resource `<your-foundry-resource>`, project `<your-foundry-project>`, resource group `<your-resource-group>`, UAE North — Azure for Students), **Supabase** (Auth + Postgres with Row Level Security for Saved mode). No AWS or Amplify.
+
+## Two User Modes
+- **Quick mode (no sign-in):** `POST /api/analyze` and `POST /api/upload` stay open without login. Nothing is stored on the server, and refreshing clears the brief. Protected by per-IP rate limits (`app.set("trust proxy", 1)` for Render) and a global daily AI cap.
+- **Saved mode (Google or email sign-in via Supabase):** Projects, shareable client forms, form submissions, and notifications are stored in Supabase Postgres. Signed-in user queries use `SUPABASE_ANON_KEY` + the user's Bearer JWT so **Supabase Row Level Security (`auth.uid() = user_id`)** enforces isolation at the database layer. `SUPABASE_SERVICE_ROLE_KEY` stays server-only and is used strictly for unauthenticated public form routes (`/api/public/forms/:token`).
+- **Developer-only fallback:** `POST /api/auth/local` and `LocalJsonStore` (`data/briefready-store.json`) work **only** outside production when Supabase env vars are missing. When `NODE_ENV=production`, the server refuses to start without `SUPABASE_URL` and `SUPABASE_ANON_KEY`, and `/api/auth/local` is always disabled.
+
+## Rate Limits (Quick Mode & Public Routes)
+Configured in `backend/rateLimit.ts` (bounded in-memory windows, single Render free-tier instance — resets on restart/sleep; client IP read via `app.set("trust proxy", 1)`):
+- `POST /api/analyze`: anonymous **6/min & 25/day** per IP; server-verified signed-in user **15/min & 80/day** per user; global **300 AI calls/UTC day** (`AI_DAILY_CAP`).
+- `POST /api/upload`: anonymous **10/min** per IP; signed-in **20/min** per user (plus 2 concurrent worker threads).
+- `POST /api/public/forms/:token/submit`: **10/min** per IP.
 
 ## Safety & Isolation Boundary
 - All Azure work targets the existing BriefReady Foundry resource **`<your-foundry-resource>`**, project **`<your-foundry-project>`**, in resource group **`<your-resource-group>`** (UAE North). Do **not** create duplicate resources.
@@ -15,8 +26,11 @@
 ## Environment Variables (`.env.example` — empty values only)
 - `FOUNDRY_PROJECT_ENDPOINT` — Microsoft Foundry project endpoint for `<your-foundry-resource>` / `<your-foundry-project>` (resource group `<your-resource-group>`, UAE North)
 - `FOUNDRY_AGENT_NAME` — `briefready-analyst`
-- `DATABASE_URL` — Azure SQL Database free-offer connection string
-- `SESSION_SECRET` — Secret for session signing/security
+- `SUPABASE_URL` — Supabase project URL (required in production)
+- `SUPABASE_ANON_KEY` — Supabase public anon key (required in production; enforces RLS)
+- `SUPABASE_SERVICE_ROLE_KEY` — **Server-only** key used strictly for public client form routes (never sent to frontend)
+- `SESSION_SECRET` — Secret for local dev demo token signing only (never used in production)
+- Optional rate-limit overrides: `ANALYZE_ANON_PER_MIN`, `ANALYZE_ANON_PER_DAY`, `ANALYZE_AUTH_PER_MIN`, `ANALYZE_AUTH_PER_DAY`, `AI_DAILY_CAP`, `UPLOAD_ANON_PER_MIN`, `UPLOAD_AUTH_PER_MIN`, `FORM_SUBMIT_PER_MIN`
 - Render only (service principal with least-privilege role, scoped to the BriefReady Foundry project — ask before creating!):
   - `AZURE_TENANT_ID`
   - `AZURE_CLIENT_ID`

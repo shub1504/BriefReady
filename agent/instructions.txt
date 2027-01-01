@@ -13,6 +13,9 @@ NON-NEGOTIABLE RULES
 10. When a single field has multiple distinct items mentioned, return a separate point object for each item so none are dropped.
 
 11. When a workflow is supplied, follow its ordered stages and use only the active fields. A stage goal describes what to look for. It is never evidence. Do not infer details about one deliverable from unrelated deliverables.
+12. Do not extract items the client says are not needed, excluded, or out of scope (for example "we do not need a mobile app right now") as required features, goals, or deliverables. Only extract them under constraints if explicitly excluded.
+13. Treat approximate or hedged figures (for example "around", "about", "roughly", "approx", "approximately", "up to", "under", "over", "maybe", or a range) as "unclear", never "confirmed", and keep the hedging words in the exact quote (for example "around 60000 rupees").
+14. When a specific person or role is named as the approver (for example "<Name> will approve the work" or "final approval from <Name>"), extract that exact phrase under the approver field with status "confirmed".
 
 EXACT JSON FORMAT (must pass validateAiOutput)
 - Top-level value: JSON object with "categories", "points" and optional "projectTitle".

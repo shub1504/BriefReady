@@ -10,6 +10,17 @@ import { LocalJsonStore } from "../backend/store.ts";
 process.env.AI_PROVIDER = "fake";
 
 async function withTempServer(run: (baseUrl: string) => Promise<void>) {
+  const savedEnv = {
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    NODE_ENV: process.env.NODE_ENV,
+  };
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_ANON_KEY;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.NODE_ENV = "test";
+
   const dir = mkdtempSync(path.join(os.tmpdir(), "briefready-proj-test-"));
   const store = new LocalJsonStore(path.join(dir, "store.json"));
   const app = createApp({ store });
@@ -23,6 +34,10 @@ async function withTempServer(run: (baseUrl: string) => Promise<void>) {
       server.close((err) => (err ? reject(err) : resolve())),
     );
     rmSync(dir, { recursive: true, force: true });
+    for (const [k, v] of Object.entries(savedEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
   }
 }
 
