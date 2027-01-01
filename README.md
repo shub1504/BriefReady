@@ -1,287 +1,336 @@
 # BriefReady
 
-**Team Codetrix** · React, Vite, TypeScript, Node.js and Express
+**Turning vague client requests into clear, actionable project briefs — and briefs that update themselves.**
 
-BriefReady turns a client message or a folder of project documents into an editable brief, a checklist and questions to ask the client. Each category has its own collection stages. A website and a video in the same request can have separate requirements, evidence and deadlines.
+Built by **Team Codetrix** · React 19 · Vite 6 · TypeScript · Node.js · Express 5 · Microsoft Foundry · Supabase
 
-[Run locally](#run-locally) · [Use the workspace](#use-the-workspace) · [Category workflows](#category-workflows) · [Document limits](#document-limits) · [API](#api) · [Development](#development)
+[Live Demo (Render)](https://briefready-tz7i.onrender.com) · [Problem Statement](#problem-statement) · [How It Works](#how-it-works) · [Setup Locally](#setup-locally) · [Deployment](#deployment-on-render) · [API Reference](#api-reference)
 
-## Run locally
+---
 
-Run commands from the repository root. Use Node.js 24–26 with npm. The repository pins Node 26.15.1 in [.node-version](.node-version). On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
+## Live Demo
 
-### Sample mode
+**[https://briefready-tz7i.onrender.com](https://briefready-tz7i.onrender.com)**
 
-No subscription, credentials or environment file is needed. Set the provider explicitly if a local `.env` already contains Foundry settings.
+Try **Quick Brief** instantly with no login required, or sign in with Google to unlock saved **Projects**, shareable **Client Forms**, automatic brief updates, and **Notifications**.
+
+---
+
+## Problem Statement
+
+Freelancers, agencies, and small teams rarely receive clean project specifications. Instead, client requests arrive as scattered chats, vague emails, PDFs, slide decks, or voice-note transcripts like:
+
+> *"I need a modern website for my business with a limited budget."*
+
+Before any real work can begin, teams get stuck in the same cycle:
+
+- **Critical details are missing** — deadlines, exact budgets, deliverables, approvals, and technical access go unstated.
+- **Ambiguity causes scope creep** — words like *"modern"*, *"simple"*, or *"more leads"* mean different things to different people.
+- **Endless follow-ups waste time** — freelancers manually list questions, copy answers from emails back into docs, and risk losing track of what changed.
+- **Generic summarizers invent facts** — a raw AI summary hides what is actually confirmed versus assumed or still missing.
+
+---
+
+## Project Explanation
+
+**BriefReady** bridges the gap between what a client *says* and what a team *needs to know*.
+
+Drop in raw text, emails, PDFs, Word documents, PowerPoint decks, folders, or ZIP archives. BriefReady masks detected personal details, identifies **one or more project categories** from five domain playbooks, checks every extracted claim word-for-word against the source text, and produces:
+
+- A **structured, editable brief** separating **Confirmed**, **Unclear**, and **Missing** requirements — plus conflicting dates/budgets.
+- A **smart, non-generic project title** extracted from the brief (or synthesized from concrete deliverables instead of generic labels).
+- A **deliverables checklist** you can tick off as work progresses.
+- **Prioritized client questions** (`P1` blocks work, `P2` affects time or cost, `P3` can wait).
+- **Client-ready tabular exports** in **PDF** and **Word (`.docx`)** featuring a 4-column specification table (`Specification | Confirmed | To be confirmed | Missing`), a 5-stat KPI strip, grouped open questions, and a sign-off block.
+
+### Two Modes: Quick Brief vs. Projects
+
+| Feature | Quick Brief (No Login) | Projects Mode (Google Sign-In) |
+| --- | --- | --- |
+| Sign-in required | **No** — works like iLovePDF | Yes — Supabase Google OAuth (or local preview sign-in) |
+| Data persistence | **Stateless** — stays in the browser tab and clears on refresh | **Saved** in Supabase Postgres with Row Level Security (or local JSON fallback) |
+| One brief per workspace | Single analysis session | One dedicated client request & full update timeline per project |
+| Follow-up client info | Re-analyze manually | **Add client update** modal merges new emails or files into the brief |
+| Shareable Client Forms | Not saved | **Generate form** from Questions, customize, publish & share `/form/:token` |
+| Auto-updating brief & alerts | — | Client replies update mapped fields (`Updated from client`) & trigger **Notifications** |
+| PDF & Word (`.docx`) export | Included | Included |
+
+---
+
+## Standout Feature: The Brief That Updates Itself
+
+> *What if every unanswered question could turn into a confirmed project requirement automatically?*
+
+Inside any saved Project, BriefReady converts AI-generated clarification questions into an interactive, shareable questionnaire:
+
+1. **AI-Powered Form Generation** — Turn missing and unclear requirements into a tailored client form directly from the **Questions** tab. Edit, add, delete, reorder, change field types, and preview before publishing.
+2. **One-Link Client Collaboration** — Send a unique `/form/<token>` link. Clients answer straight from their browser with **no login required**. Pause or regenerate links at any time.
+3. **Automatic Brief Updates** — Submitted answers automatically update the mapped fields in the existing project draft — eliminating manual copy-pasting.
+4. **Transparent Change Tracking** — Every client-provided change is visually tagged and recorded in the project timeline so you always know what changed and where it came from.
+5. **Instant Notifications** — The freelancer receives an in-app notification summarizing each submission and which fields were updated.
+
+```text
+Identify Gaps → Generate Form → Collect Responses → Update Brief → Notify Freelancer
+```
+
+---
+
+## Key Features
+
+- **Multi-format document ingestion** — Paste text or upload PDF, DOCX, DOC, PPTX, PPT, TXT, folders, or ZIP archives (up to 20 files / 20 MiB per upload). Preview extracted text and exclude individual passages before running AI analysis.
+- **Privacy-first masking & isolation** — Worker-thread extraction, heuristic PII masking (emails and phone numbers) before AI calls, numbered source labels in prompts, Microsoft Foundry calls with `store: false`, and Supabase RLS isolating each user's projects and notifications.
+- **Multi-category routing & conditional playbooks** — Handles mixed requests (e.g., *logo + booking website* or *video editing* with incidental logo mentions) across five ordered JSON frameworks. Passive mentions and explicit exclusions (like *"filming completed"* or *"no subtitles"*) suppress irrelevant questions.
+- **Verbatim quote verification & conflict detection** — Every extracted quote is checked word-for-word against the masked source text. Distinct deadlines or budgets in the same category are automatically flagged as unclear for review.
+- **Smart project & form naming** — Detects explicit titles (`Client Brief:`, `Project Name:`, headings), rejects generic category-only names, falls back to deliverable-based names, and prevents duplicate project title collisions.
+- **Editable workspace & dual themes** — Light-first editorial workspace with a persistent dark mode toggle, inline brief/question editing, source quote highlighting, and saved project timelines.
+- **Tabular PDF & Word (`.docx`) export** — Generates polished client-facing documents with a 4-column specification table (`Specification | Confirmed | To be confirmed | Missing`), KPI summary strip, grouped open questions, and sign-off section.
+
+---
+
+## How It Works
+
+```mermaid
+flowchart TD
+  A[Client request: text, files, folder, or ZIP] --> B{Files included?}
+  B -->|Yes| C[Worker thread extracts text & passage labels]
+  B -->|No| D[Validate input & mask PII]
+  C --> D
+  D --> E{Manual category?}
+  E -->|Yes| F[Use selected categories]
+  E -->|No| G[Detect categories & ignore incidental mentions]
+  G -->|No match| H[Prompt user to choose category]
+  H --> F
+  G -->|Matches| I[Scope passages per category]
+  F --> I
+  I --> J[Activate ordered stages & conditional fields]
+  J --> K[Extract evidence in bounded batches]
+  K --> L[Verify quotes word-for-word & flag conflicts]
+  L --> M[Generate smart title, brief, checklist & P1–P3 questions]
+  M --> N[Quick Brief: edit & export PDF/DOCX]
+  M --> O[Projects: save, share client form, auto-update & notify]
+```
+
+### Category Workflows
+
+Each workflow lives as an editable JSON playbook in [`frameworks/`](frameworks/):
+
+| Category | Definition | What it covers |
+| --- | --- | --- |
+| **Technology** | [`technology.json`](frameworks/technology.json) | Websites, apps, booking systems, dashboards, software — Communication, Requirements, Design, Construction, Testing, Deployment. Sensitive flows (login, payments, customer data) trigger a `P1` security question. |
+| **Creative & Design** | [`creative-design.json`](frameworks/creative-design.json) | Logos, branding, packaging, print, illustrations — Communication, Requirements, Concept & moodboard, Design, Revisions, Final handoff. Skips print dimensions for logo-only work. |
+| **Marketing** | [`marketing.json`](frameworks/marketing.json) | Campaigns, ads, lead generation, social media — Communication, Goals & audience, Strategy & channels, Content creation, Launch, Tracking & reporting. |
+| **Media & Production** | [`media-production.json`](frameworks/media-production.json) | Videos, reels, shoots, editing, podcasts, animation — Requirements, Footage, Edit, Subtitles, Review, Delivery. Skips shoot logistics when editing supplied footage and skips captions when excluded. |
+| **Writing & Content** | [`writing-content.json`](frameworks/writing-content.json) | Articles, blogs, scripts, website copy, newsletters — Requirements, Research, Outline, Draft, Revisions, Delivery. Website copy alone does not trigger development fields. |
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React 19, Vite 6, TypeScript 5.8, custom CSS, DM Sans & Newsreader (`@fontsource-variable`), Lucide React |
+| **Document Export** | `pdfmake` (PDF), `docx` (Word `.docx`) — lazy-loaded on export |
+| **File Extraction** | Node `worker_threads`, `pdfjs-dist`, `word-extractor`, `yauzl`, `cfb`, `saxes`, `multer` |
+| **Backend** | Node.js (24–26), Express 5, TypeScript, `dotenv` |
+| **AI Analysis** | Microsoft Foundry via `@azure/ai-projects` & `@azure/identity` (`store: false`) + local offline Sample Mode analyzer |
+| **Auth & Database** | Supabase (`@supabase/supabase-js`) — Google OAuth, Postgres & Row Level Security (plus local JSON fallback store) |
+| **Testing** | Node built-in test runner (`node --test`) across 10 offline test suites |
+| **Hosting** | Render ([briefready-tz7i.onrender.com](https://briefready-tz7i.onrender.com)) |
+
+---
+
+## Setup Locally
+
+### Prerequisites
+
+- **Node.js 24–26** with npm (pinned to `26.15.1` in [`.node-version`](.node-version)).
+- On Windows PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`.
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/shub1504/BriefReady.git
+cd BriefReady
+npm ci
+```
+
+### 2. Run in Sample Mode (fastest — zero API keys needed)
+
+Use the built-in local rule-based analyzer with zero Azure or Supabase credentials required.
+
+**Windows PowerShell:**
 
 ```powershell
-npm.cmd ci
 $env:AI_PROVIDER = "fake"
 npm.cmd run build
 npm.cmd start
 ```
 
-Open [localhost:3001](http://localhost:3001). The **Sample mode** badge identifies the local rule-based analyzer. For a second preview, set `$env:PORT = "3002"` before starting. On macOS or Linux use `npm` and `export AI_PROVIDER=fake`.
+**macOS / Linux:**
 
-**Try this request**
-
-> Design a logo in SVG within 2 weeks. Build a booking website where customers can book appointments and pay online within 5 weeks.
-
-Expect **Creative & Design** and **Technology**. Expand each category on the overview and check the two deadlines. The website should also prompt a question about protecting customer data. Try editing the goal in the draft and opening **Export brief** to see how your edit appears.
-
-### Microsoft Foundry mode
-
-1. Use an account with permission to invoke the existing project agent. If a teammate owns the project, ask them to grant project access to your own identity.
-2. Start from [.env.example](.env.example) if you do not have a root `.env`. Set `FOUNDRY_PROJECT_ENDPOINT` and `FOUNDRY_AGENT_NAME`. The existing agent is named `briefready-analyst`.
-3. For local Azure CLI authentication, sign in with `az login` in the appropriate tenant. The backend uses `DefaultAzureCredential`. The optional tenant, client and secret variables in the template support an authorized service identity.
-4. Remove the sample override from both the environment and `.env`. In PowerShell, run `Remove-Item Env:AI_PROVIDER -ErrorAction SilentlyContinue`. Restart the backend.
-5. Try a small, non-sensitive example. The Foundry badge reflects configuration. A successful analysis confirms access. If either project setting is empty, the app uses sample mode.
-
-The live adapter sends masked passages and the relevant field definitions using the Azure AI Projects SDK. It uses `store: false` and allows one retry for malformed model output. Authentication errors and rate limits surface to the user. Longer documents and multiple categories can require several sequential, billable requests. Keep the remote prompt aligned with [agent/instructions.txt](agent/instructions.txt). Editing the local file does not publish it.
-
-### Supabase mode (Projects, Client Forms & Notifications)
-
-Quick Brief works without any database or login. To enable persistent **Projects**, **Google Sign-In** (Supabase Auth), shareable **Client Forms**, and **Notifications**:
-
-1. Create a Supabase project and open **SQL Editor**. Run [supabase/schema.sql](supabase/schema.sql) to create `projects`, `project_forms`, `form_submissions`, and `notifications` with Row Level Security policies.
-2. In your Supabase Dashboard under **Authentication -> Providers**, enable **Google** (and add your redirect URL, e.g. `http://localhost:5173` and `http://localhost:3001`).
-3. Add these variables to your root `.env` (see [.env.example](.env.example)):
-   - `SUPABASE_URL`
-   - `SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY` (required on the backend to accept anonymous client form submissions and create owner notifications)
-4. When those Supabase variables are omitted locally, BriefReady automatically falls back to a local JSON store (`data/briefready-store.json`) and a local preview sign-in option so you can test every feature offline.
-
-## Use the workspace
-
-1. **Quick Brief (No account needed).** Paste an email or chat, choose an example, or use **Add files**, **Add folder** or drag and drop. Expand filenames to preview and include or exclude individual passages. Keep **Auto-detect category** or choose categories manually, then generate the brief. Quick Brief data stays only in your browser tab and is cleared on refresh—export PDF or Word before closing, or click **Save to Projects**.
-2. **Review the overview and draft.** Analysis suggests a short project title such as *Bakery Booking Website*. A new form uses the same name, for example *Bakery Booking Website Questions*. You can edit both titles. Existing titles are preserved when clients send updates. Inspect coverage and stage progress, filter by status, edit any brief field, and click any source quote to view it highlighted in the masked source text.
-3. **Track and clarify.** Tick off checklist items and monitor progress. Edit prioritized questions (P1 blocks work, P2 affects time/cost, P3 can wait) or copy them.
-4. **Projects (Login required).** Sign in with Google (via Supabase) to save briefs into **Projects**. Each project stores one client request's full brief, edits, checklist, sources, and update timeline. Use **Add client update** inside any project to paste follow-up emails or files and merge new info into the brief.
-5. **Client Forms & Notifications.** Inside a saved project's **Questions** tab, click **Generate form** to customize, reorder, add, or delete questions, preview the form, and share the `/form/<token>` link with your client. When the client submits the form, BriefReady automatically updates the mapped project brief fields and notifies you in the **Notifications** tab.
-6. **Export.** Open **Export brief**, review the client copy and choose **Download PDF** or **Word (.docx)**.
-
-The responsive interface defaults to a clean light workspace with a dark theme toggle stored in browser preferences.
-
-## Category workflows
-
-```mermaid
-flowchart TD
-  A[Client request] --> B{Files included?}
-  B -->|Yes| C[Extract text and review passages]
-  B -->|No| D[Validate and mask selected input]
-  C --> D
-  D --> E{Manual selection?}
-  E -->|Yes| F[Use selected categories]
-  E -->|No| G[Detect categories across sources]
-  G -->|No match| H[Ask user to choose a category]
-  H --> F
-  G -->|Matches| I[Scope passages by category]
-  F --> I
-  I --> J[Activate stages and conditional fields]
-  J --> K[Extract evidence in batches for each category]
-  K --> L[Verify quotes and reconcile conflicting details]
-  L --> M[Build brief, checklist and prioritized questions]
-  M --> N[Review, edit and export]
+```bash
+export AI_PROVIDER=fake
+npm run build
+npm start
 ```
 
-The following sections describe what each workflow collects in order. Each heading links to the JSON file that defines the workflow.
+Open **[http://localhost:3001](http://localhost:3001)**. Look for the **Sample mode** badge in the header.
 
-### [Technology](frameworks/technology.json)
+> **Try this sample request:**
+>
+> *Design a logo in SVG within 2 weeks. Build a booking website where customers can book appointments and pay online within 5 weeks.*
+>
+> Expect **Creative & Design** and **Technology** separated with distinct deadlines, a `P1` customer data protection question, and an editable draft ready for PDF/Word export.
 
-Signals include websites, web or mobile apps, booking systems, dashboards and software.
+### 3. Enable Microsoft Foundry AI (live extraction)
 
-1. **Communication** — goal, users and decision maker.
-2. **Requirement analysis** — screens, features, constraints, deadline and budget.
-3. **Design and modelling** — visual direction and brand references.
-4. **Construction** — content ownership and integrations.
-5. **Testing** — what must work before approval.
-6. **Deployment** — hosting, domain and ongoing maintenance.
+1. Copy [`.env.example`](.env.example) to `.env` in the repository root.
+2. Set:
+   ```env
+   FOUNDRY_PROJECT_ENDPOINT=https://<your-foundry-endpoint>
+   FOUNDRY_AGENT_NAME=briefready-analyst
+   ```
+3. Authenticate using `az login` (uses `DefaultAzureCredential`), **or** set `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_CLIENT_SECRET` for a service principal.
+4. Remove any `AI_PROVIDER=fake` override from your shell and `.env` (PowerShell: `Remove-Item Env:AI_PROVIDER -ErrorAction SilentlyContinue`), then rebuild and start.
+5. Keep your remote Foundry agent prompt aligned with [`agent/instructions.txt`](agent/instructions.txt) (editing the local file does not publish it automatically).
 
-Sensitive functionality such as login, payments, uploads or customer data adds a P1 access and protection question.
+> Longer multi-category documents may issue several sequential, billable Foundry requests. All calls pass `store: false` and retry once on malformed JSON output.
 
-### [Creative & Design](frameworks/creative-design.json)
+### 4. Enable Supabase (Auth, Projects, Forms & Notifications)
 
-Signals include logos, branding, packaging, print materials and illustrations.
+Without Supabase env vars, BriefReady automatically falls back to a local JSON store (`data/briefready-store.json`) and a local preview sign-in for offline testing. To connect real Supabase Auth and Postgres:
 
-1. **Communication** — brand, tagline and audience.
-2. **Requirements** — design items, deadline, budget and applicable physical or digital dimensions.
-3. **Concept and moodboard** — visual references and palette.
-4. **Design** — number of initial concepts.
-5. **Feedback and revisions** — revision rounds and feedback owner.
-6. **Final handoff** — output formats and approval criteria.
+1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in **SQL Editor**. This creates:
+   - `projects`, `project_forms`, `form_submissions`, and `notifications`
+   - Row Level Security (RLS) policies scoped to `auth.uid()`
+   - Required Postgres `GRANT` statements for `authenticated` and `service_role`
+2. In **Authentication → Providers**, enable **Google** and configure your OAuth client ID/secret.
+3. In **Authentication → URL Configuration**, add your Site URL and Redirect URLs (e.g. `http://localhost:5173`, `http://localhost:3001`, and your Render URL).
+4. Add these variables to `.env`:
+   ```env
+   SUPABASE_URL=https://<project-ref>.supabase.co
+   SUPABASE_ANON_KEY=<your-publishable-or-anon-key>
+   SUPABASE_SERVICE_ROLE_KEY=<your-secret-or-service-role-key>
+   ```
+   > **Note:** `SUPABASE_URL` must be the `https://` Project URL (not the `postgresql://` connection string), and `SUPABASE_SERVICE_ROLE_KEY` is required on the backend only so anonymous client form submissions can update the project and create owner notifications. Never commit `.env`.
 
-A logo-only request can skip production dimensions. Packaging, print and explicit size requirements activate them.
+### 5. Local development (hot reload)
 
-### [Marketing](frameworks/marketing.json)
-
-Signals include campaigns, promotion, advertising, lead generation and social media management.
-
-1. **Communication** — offer, product or service.
-2. **Goals and audience** — measurable success, target audience and location.
-3. **Strategy and channels** — platforms, total spend and paid or organic approach.
-4. **Content creation** — who supplies copy, visuals and offers.
-5. **Campaign launch** — start and end dates, approval and applicable account access.
-6. **Tracking and reporting** — reporting frequency.
-
-Execution requests can activate account access. Strategy-only requests can skip it. A vague target such as “more leads” prompts a measurable follow-up.
-
-### [Media & Production](frameworks/media-production.json)
-
-Signals include videos, reels, shoots, podcasts, animation, footage and subtitles.
-
-1. **Requirements** — medium, quantity, deadline and budget.
-2. **Footage** — source material and, for shoots, location, dates and crew.
-3. **Edit** — runtime and editing style.
-4. **Subtitles** — language and burned-in text or a separate file, when requested.
-5. **Review** — acceptance criteria.
-6. **Delivery** — platform or aspect ratio.
-
-Editing supplied footage can skip shoot logistics. Explicit exclusions such as “no subtitles” suppress caption questions.
-
-### [Writing & Content](frameworks/writing-content.json)
-
-Signals include articles, blog posts, newsletters, scripts, website copy and product descriptions.
-
-1. **Requirements** — format, quantity, budget and deadline.
-2. **Research** — references and SEO keywords or research responsibility when applicable.
-3. **Outline** — topic and audience.
-4. **Draft** — length and tone.
-5. **Revisions** — approval criteria and revision rounds.
-6. **Delivery** — access, publishing schedule and owner when publication is in scope.
-
-Writing for a website does not by itself imply website development or CMS access. Explicit publishing instructions activate delivery fields.
-
-### How decisions are made
-
-- Routing uses the masked text. Each framework defines detection patterns and optional phrases to ignore. Explicit selections take precedence. In live mode, if no local category matches, Foundry can suggest categories before extraction. An unmatched request returns an empty result and a manual category choice.
-- Mixed requests use sentence and file context. Follow-up passages inherit the preceding matching category in the same document. Standalone untagged material and explicit project-wide constraints can be shared. Use separate sentences or files for different work and review the resulting assignments.
-- Each active category has a separate extraction pass. Optional fields are filtered first. Empty stages disappear. The local analyzer recognizes a limited set of English phrases and labeled lines such as `Hosting: Azure` or `Tone: Conversational`. The Foundry prompt receives only the active category, fields and ordered stage goals during extraction.
-- The server checks quotes against masked source text as whole words. Repeated matching evidence is deduplicated. Unknown fields and unverifiable quotes are rejected. Quote matching checks text presence, not semantic correctness. Review the evidence before sharing.
-- **Confirmed** means a specific value has supporting evidence. **Unclear** means information is ambiguous, incomplete or potentially conflicting. Distinct deadline or budget values in the same category require review. **Missing** means no accepted evidence was found. The same field in two categories has separate identities, for example `technology:deadline` and `media-production:deadline`.
-- **P1** blocks work. **P2** affects cost or timing. **P3** can wait. The server preserves collection order within each priority. Proposed edits stay separate from the original evidence.
-
-## Document limits
-
-| Input | Current behavior |
-| --- | --- |
-| PDF | Extract selectable text with page references, up to 250 pages. Scanned images need external OCR. |
-| DOCX / DOC | Word body text, with paragraph references for DOCX. Legacy binary DOC support is best effort. |
-| PPTX / PPT | Slide text in presentation order where available. Legacy PPT can include notes or older edits. Review the preview. |
-| TXT | UTF-8 plain text. |
-| Folder / ZIP | Relative paths distinguish similarly named files. A ZIP may contain up to 20 files. Nested or encrypted archives are unsupported. |
-| One upload | 20 files, 12 MiB per file, 20 MiB total. Reader timeout 30 seconds, 40 MiB archive expansion budget. |
-| Preview | Up to 100 documents and 500,000 characters. |
-| Analysis | Pasted input up to 10,000 characters. Document mode up to 300 selected passages and 100,000 characters combined. Larger selections must be reduced. |
-
-The server extracts file text in a worker and returns it for preview. The preview contains unmasked text. Excluding a passage keeps it out of subsequent analysis. Before agent calls, the backend masks detected email addresses and phone numbers, replaces source names with numbers in prompts and splits long input into bounded batches. Masking is heuristic and does not cover every kind of sensitive information. Remove secrets before uploading. No database stores raw files, text or results in the current app.
-
-## API
-
-The Express server serves the compiled UI and same-origin API. File processing and analysis are separate requests so the user can inspect the text first.
-
-| Endpoint | Purpose |
-| --- | --- |
-| `GET /api/health` | Returns `{"ok":true}`. |
-| `GET /api/config` | Returns runtime `aiMode`, `authMode` (`supabase` or `local`), and public Supabase client config. |
-| `GET /api/frameworks` | Returns category IDs, labels, field definitions and `aiMode` (`fake-sample` or `foundry`). |
-| `POST /api/upload` | Multipart form with repeated `files` entries. Returns `documents[]` with IDs, names, labeled text parts and optional warnings. |
-| `POST /api/analyze` | Accepts selected sources, optional `categories` and optional `documents: true`. Returns a suggested `projectTitle` with the temporary analysis. Foundry can suggest it during extraction. Sample mode and older agents use local naming rules. |
-| `GET /api/projects` | Authenticated list of saved projects owned by the signed-in user. |
-| `POST /api/projects` | Authenticated creation of a saved project from analyzed brief state. |
-| `GET / PATCH / DELETE /api/projects/:id` | Authenticated read, edit persistence, and deletion of a single project. |
-| `POST /api/projects/:id/update-info` | Authenticated merge of follow-up client text or documents into an existing project brief. |
-| `POST /api/projects/:id/forms` | Authenticated creation/customization of the project's client form from its Questions tab. |
-| `GET /api/public/forms/:token` | Public read of an active client questionnaire link. |
-| `POST /api/public/forms/:token/submit` | Public submission of client answers; auto-updates the linked project brief and creates an owner notification. |
-| `GET /api/notifications` | Authenticated list of account notifications and unread count. |
-| `PATCH /api/notifications/:id/read` & `POST /api/notifications/read-all` | Authenticated read status updates for notifications. |
-
-Example analysis request
-
-```json
-{
-  "sources": [
-    { "id": "pasted-1", "name": "Client message", "text": "Edit three reels with English subtitles." }
-  ]
-}
-```
-
-Omit `categories` for automatic routing or pass an array such as `["media-production"]`. The response includes `workflows`, `categories`, `maskedSources`, `warnings`, `brief`, `checklist`, `questions`, `rejectedQuotes`, `updatedFields` and provider metadata. Each workflow identifies how it was chosen, the active stages, field keys, confirmation counts, blockers and next question key. Files and pasted text use the same evidence checks.
-
-## Development
-
-### Repository map
-
-| Location | Responsibility |
-| --- | --- |
-| [frontend/](frontend/) | React 19, Vite, TypeScript, DM Sans, Lucide icons, responsive UI and original SVG artwork |
-| [frontend/src/draft.ts](frontend/src/draft.ts) and [download.ts](frontend/src/download.ts) | Shared client copy, lazy-loaded PDF and Word generators |
-| [backend/](backend/) | Express, request limits, privacy masking, validation, quote verification and question generation |
-| [backend/workflows.ts](backend/workflows.ts) and [batches.ts](backend/batches.ts) | Detection, scope, conditional stages, batched extraction and workflow reports |
-| [shared/](shared/) | Project and form naming rules used by the frontend and backend |
-| [agent/](agent/) | Foundry adapter, local analyzer, prompt instructions and document readers |
-| [frameworks/](frameworks/) | Five editable JSON workflows |
-| [test/](test/) | Offline Node tests for routing, extraction, APIs, privacy, agent validation, exports and evidence handling |
-
-The project shares a root `package.json`, lockfile and TypeScript configuration. Vite builds `dist/`. TypeScript compiles the backend and agent to `dist-server/`. Keep `frameworks/` available at runtime.
-
-### Development commands
+Run the backend API and Vite dev server in two terminals:
 
 ```powershell
-# Terminal 1
-$env:AI_PROVIDER = "fake"
+# Terminal 1 (API on :3001)
+$env:AI_PROVIDER = "fake"   # omit to use Microsoft Foundry
 npm.cmd run dev:server
 
-# Terminal 2
+# Terminal 2 (Vite UI on :5173, proxies /api to :3001)
 npm.cmd run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). Vite proxies `/api` to port 3001. Stop any previous server on that port before starting a replacement. Restart the backend after changing JSON frameworks or environment settings.
+Open **[http://localhost:5173](http://localhost:5173)**.
 
-```powershell
-npm.cmd run typecheck
-npm.cmd test
-npm.cmd run build
+### 6. Typecheck, test, and build
+
+```bash
+npm run typecheck
+npm test
+npm run build
 ```
 
-Tests use local samples and mocked Foundry responses. Some tests open temporary localhost ports. Vite may warn about the size of the PDF generator and font chunks. They load on demand during PDF export.
+Tests run fully offline using sample inputs and mocked Foundry responses.
 
-### Add or change a category
+---
 
-Add a JSON file in `frameworks/`. Define a unique category ID, display label, detection rules, ordered stages and fields. Regular expressions use JSON escaping and case-insensitive matching. Use trusted, bounded patterns. For example, a minimal additional workflow could look like this.
+## Deployment on Render
 
-```json
-{
-  "category": "event-planning",
-  "label": "Event planning",
-  "detection": { "pattern": "\\b(?:conference|event planning|workshop)\\b" },
-  "workflow": [
-    { "stage": "Logistics", "goal": "Agree on the venue." }
-  ],
-  "fields": [
-    {
-      "id": "venue",
-      "stage": "Logistics",
-      "label": "Venue",
-      "priority": 1,
-      "question": "Where will the event take place?"
-    }
-  ]
-}
-```
+The live deployment runs at **[https://briefready-tz7i.onrender.com](https://briefready-tz7i.onrender.com)**.
 
-- Field IDs must be unique within a category. Each field belongs to one declared stage. The loader validates the definitions at startup.
-- Use `detection.ignore` to remove incidental mentions before matching. A field can use `condition.pattern` and `condition.exclude` to model a branch. Optional `confirmed` and `unclear` patterns teach sample mode which exact phrases to collect. The optional `security` rule adds a P1 question.
-- Add tests for typical requests, negative examples, mixed categories, conflicting details and missing information. Update the expected category inventory in the tests when adding a sixth framework.
-
-## Project history and ownership
-
-The first version combined pasted-text analysis, privacy masking, evidence verification and a local analyzer with a Microsoft Foundry adapter. The UI evolved into a responsive workspace with example requests and two themes. The repository was then separated into frontend, backend, agent and frameworks. Subsequent work added files and folders, the review dashboard, PDF and DOCX export, then the ordered category workflows documented above.
-
-| Team member | Area |
+| Setting | Value |
 | --- | --- |
-| Shubhangi | Agent integration, backend baseline and technology framework |
-| Aryan Yadav | Backend API, analysis, writing and media frameworks |
-| Muskan Sharma | Frontend, design and marketing frameworks |
+| **Runtime** | Node.js (pinned via [`.node-version`](.node-version) → `26.15.1`) |
+| **Build Command** | `npm ci && npm run build` |
+| **Start Command** | `npm start` |
+| **Health Check Path** | `/api/health` |
 
-See [PLAN.md](PLAN.md) for earlier design notes and [BUILD_LOG.md](BUILD_LOG.md) for build history. Temporary Quick Briefs remain completely stateless without login, while Projects, customizable Client Forms, auto-updating brief answers, and Notifications use Supabase Auth + Postgres (or the local fallback store when Supabase credentials are omitted).
+Set the following environment variables in Render (**Environment** tab):
+
+- **AI Mode:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_AGENT_NAME`, plus `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` (or set `AI_PROVIDER=fake` for demo-only mode).
+- **Auth & Persistence:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (optional — omit for local JSON fallback on ephemeral disk).
+
+Express serves both the compiled React frontend (`dist/`) and the same-origin `/api/*` endpoints from a single Render web service, with security headers and a Content-Security-Policy derived automatically from `SUPABASE_URL`.
+
+---
+
+## Document Limits
+
+| Input / Limit | Current Behavior |
+| --- | --- |
+| **PDF** | Selectable text with page references, up to 250 pages (scanned PDFs need external OCR). |
+| **DOCX / DOC** | Word body text (paragraph references for DOCX). Legacy `.doc` support is best effort. |
+| **PPTX / PPT** | Slide text in presentation order where available. |
+| **TXT** | UTF-8 plain text. |
+| **Folder / ZIP** | Relative paths preserve duplicate filenames; up to 20 files per ZIP. No nested/encrypted archives. |
+| **Upload budget** | 20 files, 12 MiB per file, 20 MiB total, 30s worker timeout, 40 MiB archive expansion budget. |
+| **Preview budget** | Up to 100 documents and 500,000 characters. |
+| **Analysis budget** | Pasted text up to 10,000 characters; document mode up to 300 selected passages / 100,000 characters. |
+
+---
+
+## API Reference
+
+| Method & Endpoint | Auth | Purpose |
+| --- | --- | --- |
+| `GET /api/health` | Public | Health check (`{"ok":true}`). |
+| `GET /api/config` | Public | Returns `aiMode`, `authMode` (`supabase` / `local`), and public Supabase client settings. |
+| `GET /api/frameworks` | Public | Returns category IDs, labels, field definitions, and `aiMode`. |
+| `POST /api/upload` | Public | Multipart form (`files`) returning extracted `documents[]`, passage labels, and warnings. |
+| `POST /api/analyze` | Public | Analyzes pasted text or document passages; returns `projectTitle`, `workflows`, `brief`, `checklist`, `questions`, `rejectedQuotes`, `maskedSources`, and metadata. |
+| `GET /api/auth/me` | Required | Returns the currently authenticated user. |
+| `POST /api/auth/local` | Local mode | Issues a local preview session when Supabase env vars are not configured. |
+| `GET /api/projects` | Required | Lists saved projects owned by the current user. |
+| `POST /api/projects` | Required | Saves an analyzed brief as a new project. |
+| `GET / PATCH / DELETE /api/projects/:id` | Required | Reads, updates (edits/checklist/title), or deletes a project. |
+| `POST /api/projects/:id/update-info` | Required | Merges follow-up client text or uploaded documents into a saved project. |
+| `POST /api/projects/:id/forms` | Required | Creates, customizes, toggles, or regenerates a project's shareable client form. |
+| `GET /api/public/forms/:token` | Public | Loads an active client questionnaire link (no login required). |
+| `POST /api/public/forms/:token/submit` | Public | Submits client answers, updates mapped project fields, and notifies the owner. |
+| `GET /api/notifications` | Required | Lists notifications and unread count. |
+| `PATCH /api/notifications/:id/read` | Required | Marks one notification as read. |
+| `POST /api/notifications/read-all` | Required | Marks all notifications as read. |
+
+---
+
+## Repository Structure
+
+```text
+BriefReady/
+├── agent/              # Microsoft Foundry adapter, local Sample Mode analyzer, prompt & file extractors
+├── backend/            # Express 5 API, privacy masking, workflows, batching, store & auth
+│   └── routes/         # analyze, auth, notifications, projects, publicForms, upload
+├── frameworks/         # Five editable JSON category playbooks
+├── frontend/           # React 19 + Vite 6 UI, custom CSS, SVG artwork, PDF & DOCX exporters
+│   └── src/components/ # SourcePanel, BriefView, FormBuilder, PublicFormPage, ProjectsView, etc.
+├── shared/             # Smart project & form naming rules shared by frontend and backend
+├── supabase/           # Postgres schema, RLS policies, and required table GRANTs
+└── test/               # 10 offline Node test suites
+```
+
+---
+
+## Adding a Category Framework
+
+Add a JSON file in [`frameworks/`](frameworks/) with a unique `category`, `label`, `detection` pattern (plus optional `ignore` regexes), ordered `workflow` stages, and `fields` (supporting optional `condition.pattern`, `condition.exclude`, `confirmed`, `unclear`, and `security` rules).
+
+The loader validates definitions at startup. Add matching tests in [`test/`](test/) covering typical prompts, negative examples, mixed categories, conflicts, and missing fields.
+
+---
+
+## Team Codetrix
+
+| Member | Focus Area |
+| --- | --- |
+| **Shubhangi Sharan** | Agent integration, backend baseline, and Technology framework |
+| **Aryan Yadav** | Backend API, analysis engine, Writing & Media frameworks |
+| **Muskan Sharma** | Frontend UI, Creative & Design and Marketing frameworks |
+
+See [`PLAN.md`](PLAN.md) for earlier architecture notes and [`BUILD_LOG.md`](BUILD_LOG.md) for build history.
