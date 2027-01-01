@@ -117,3 +117,16 @@ create policy "Users manage own notifications"
   for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- Table grants (required alongside RLS policies on newer Supabase projects)
+grant usage on schema public to anon, authenticated, service_role;
+
+grant all on table public.projects to service_role;
+grant all on table public.project_forms to service_role;
+grant all on table public.form_submissions to service_role;
+grant all on table public.notifications to service_role;
+
+grant select, insert, update, delete on table public.projects to authenticated;
+grant select, insert, update, delete on table public.project_forms to authenticated;
+grant select on table public.form_submissions to authenticated;
+grant select, insert, update, delete on table public.notifications to authenticated;
