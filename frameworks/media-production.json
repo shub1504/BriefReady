@@ -69,7 +69,7 @@
       "question": "Where will filming take place?",
       "condition": {
         "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b",
-        "exclude": "\\b(?:no|without|not)\\s+(?:a |any )?(?:filming|shoot(?:ing)?|recording)\\b|\\b(?:edit|editing)[- ]only\\b"
+        "exclude": "\\b(?:no|without|not)\\s+(?:a |any )?(?:filming|shoot(?:ing)?|recording)\\b|\\b(?:edit|editing)[- ]only\\b|\\b(?:filming|shoot(?:ing)?|recording)\\s+(?:has|is)\\s+(?:already\\s+)?(?:been\\s+)?(?:completed|done|finished)\\b"
       }
     },
     {
@@ -80,7 +80,7 @@
       "question": "What are the filming or shoot dates?",
       "condition": {
         "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b",
-        "exclude": "\\b(?:no|without|not)\\s+(?:a |any )?(?:filming|shoot(?:ing)?|recording)\\b|\\b(?:edit|editing)[- ]only\\b"
+        "exclude": "\\b(?:no|without|not)\\s+(?:a |any )?(?:filming|shoot(?:ing)?|recording)\\b|\\b(?:edit|editing)[- ]only\\b|\\b(?:filming|shoot(?:ing)?|recording)\\s+(?:has|is)\\s+(?:already\\s+)?(?:been\\s+)?(?:completed|done|finished)\\b"
       },
       "confirmed": "\\b(?:(?:shoot|film)(?:ing)? on \\d{4}-\\d\\d-\\d\\d)\\b"
     },
@@ -92,7 +92,7 @@
       "question": "What crew or equipment is needed for filming?",
       "condition": {
         "pattern": "\\b(film(ing)?|shoot(ing)?|camera|on[- ]site|record(ing)?)\\b",
-        "exclude": "\\b(?:no|without|not)\\s+(?:a |any )?(?:filming|shoot(?:ing)?|recording)\\b|\\b(?:edit|editing)[- ]only\\b"
+        "exclude": "\\b(?:no|without|not)\\s+(?:a |any )?(?:filming|shoot(?:ing)?|recording)\\b|\\b(?:edit|editing)[- ]only\\b|\\b(?:filming|shoot(?:ing)?|recording)\\s+(?:has|is)\\s+(?:already\\s+)?(?:been\\s+)?(?:completed|done|finished)\\b"
       },
       "confirmed": "\\b(?:camera operator|two cameras|drone|sound engineer)\\b"
     },

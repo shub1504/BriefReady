@@ -3,7 +3,7 @@
   "label": "Creative & Design",
   "detection": {
     "pattern": "\\b(?:logos?|branding|brand identity|brand guidelines|packaging|posters?|flyers?|brochures?|banners?|illustrations?|business cards?|merch|label design|ui design|mockups?|visual identity|graphic design|design a (?:print|cover|menu))\\b",
-    "ignore": "\\b(?:(?:existing|provided|use our|supply our|provide our|attach our|we have a) (?:brand guidelines|branding|logos?))\\b"
+    "ignore": "\\b(?:(?:we\\s+(?:also\\s+|already\\s+)?have|already\\s+have|have\\s+our|use\\s+our|using\\s+our|includ(?:e|ing)\\s+our|add(?:ing)?\\s+our|supply(?:ing)?\\s+(?:our|the|a|an)|provid(?:e|ing)\\s+(?:our|the|a|an)|attach(?:ing)?\\s+(?:our|the|a|an)|send(?:ing)?\\s+our|shar(?:e|ing)\\s+our|our\\s+own|existing|provided|supplied|current)\\s+(?:(?:our|the|my|a|an)\\s+)?(?:[a-z-]+\\s+){0,2}(?:brand guidelines|branding|brand assets|logos?))\\b"
   },
   "workflow": [
     {

@@ -86,3 +86,38 @@ test("a follow-up slide inherits the document category and common project notes 
   assert.ok(plans.find(p => p.framework.category === "creative-design")!.framework.fields.some(f => f.id === "sizes"));
   assert.ok(!plans.find(p => p.framework.category === "media-production")!.sources.some(s => s.text.includes("A3")));
 });
+
+test("video editing brief with owned logo detects only media-production and skips shoot logistics", async () => {
+  const brief = `Client Brief: Video Editing Project
+Client: Udaan College Fest Committee (fictional)
+We have recorded footage from our college cultural festival and need an editor to turn it into a short highlights video. All filming has already been completed; this request is for editing only.
+We will provide approximately 90 minutes of raw footage. We also have our fest logo and a short list of moments we would like included.
+Please create one horizontal highlights video between two and three minutes long for YouTube and one vertical cut of approximately 30 seconds for Instagram Reels.
+Some clips include spoken introductions; we are unsure whether subtitles are needed.
+Our estimated budget is ₹8,000–₹12,000 and we want final videos by 20 February 2027.`;
+
+  const result = await run([brief]);
+  assert.deepEqual(result.categories, ["media-production"]);
+  assert.ok(!result.brief.some(f => ["location", "shoot_dates", "crew"].includes(f.field)));
+  assert.ok(result.brief.some(f => f.field === "duration"));
+  assert.ok(result.brief.some(f => f.field === "platform"));
+  assert.ok(result.brief.some(f => f.field === "subtitle_language"));
+});
+
+test("dominant single-service brief drops a lone passive incidental mention from another category", () => {
+  const text = [
+    "We need a full website redesign with a customer portal and booking dashboard.",
+    "The web app should let users view schedules inside the dashboard.",
+    "We already have a SaaS backend API and want this portal launched in May.",
+    "Please send a PDF summary of our brochure later if helpful.",
+  ].join(" ");
+  const plans = planWorkflows([{ id: "1", name: "req", text, maskedCount: 0 }], frameworks);
+  assert.deepEqual(plans.map(p => p.framework.category), ["technology"]);
+
+  // Genuine short mixed request with action verbs keeps both categories
+  const mixed = planWorkflows(
+    [{ id: "2", name: "mix", text: "Design a logo and build a booking website.", maskedCount: 0 }],
+    frameworks,
+  );
+  assert.deepEqual(mixed.map(p => p.framework.category).sort(), ["creative-design", "technology"]);
+});

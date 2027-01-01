@@ -138,7 +138,7 @@ function cleanExplicitCandidate(raw: string): string | undefined {
  */
 export function extractExplicitTitle(sources: { text: string }[] = []): string | undefined {
   const labeledPattern =
-    /^(?:project\s+(?:name|title)|brief\s+title|title|subject|proposal(?:\s+for)?|project\s+brief|client\s+request|project)\s*[:–—-]\s*(.+)$/i;
+    /^(?:project\s+(?:name|title)|brief\s+title|client\s+brief|title|subject|proposal(?:\s+for)?|project\s+brief|client\s+request|project)\s*[:–—-]\s*(.+)$/i;
 
   for (const source of sources) {
     const lines = source.text
@@ -231,6 +231,7 @@ const DELIVERABLE_PATTERNS: [RegExp, string][] = [
   [/\binstagram reels?|reels?\b/i, "Reels"],
   [/\bpodcast(?:s)?\b/i, "Podcast"],
   [/\banimation(?:s)?\b/i, "Animation"],
+  [/\bhighlights? video\b/i, "Highlights Video"],
   [/\bpromo video|launch video|video shoot|video(?:s)?\b/i, "Video"],
   [/\bblog posts?\b/i, "Blog Posts"],
   [/\barticles?\b/i, "Articles"],

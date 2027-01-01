@@ -41,11 +41,73 @@ function fileGroup(id: string) {
   return id.replace(/^([a-f0-9-]{36})-\d+$/i, "$1");
 }
 
+function countMatches(text: string, framework: Framework): { count: number; actionable: boolean } {
+  const { detection } = framework;
+  if (!detection) return { count: 0, actionable: false };
+  const candidate = detection.ignore ? text.replace(new RegExp(detection.ignore, "gi"), " ") : text;
+  let count = 0;
+  let actionable = false;
+  const actionBefore =
+    /\b(?:need|needs|want|wants|build|develop|design|create|make|write|edit|produce|launch|promote|run|shoot|film|redesign|rebrand|hire|looking for|request(?:ing)?)(?:\s+(?:a|an|the|our|my|new|short|modern|custom|professional|simple|some|\d+|one|two|three|four|five|and|with|also)){0,4}\s+$/i;
+
+  for (const match of candidate.matchAll(new RegExp(detection.pattern, "gi"))) {
+    const before = candidate.slice(Math.max(0, match.index - 45), match.index);
+    if (/\b(?:no|without|not|don't need|do not need|not requesting|exclude)\s+(?:a |an |any )?$/i.test(before)) {
+      continue;
+    }
+    count += 1;
+    const wideBefore = candidate.slice(Math.max(0, match.index - 65), match.index);
+    if (actionBefore.test(wideBefore)) {
+      actionable = true;
+    }
+  }
+  return { count, actionable };
+}
+
+function pruneIncidentalCategories(
+  passages: { text: string; categories: string[] }[],
+  detected: Set<string>,
+  frameworks: Framework[],
+): Set<string> {
+  if (detected.size <= 1) return detected;
+  const fullText = passages.map((p) => p.text).join("\n");
+  const stats = new Map<string, { count: number; actionable: boolean; hasConstraint: boolean }>();
+
+  for (const fw of frameworks) {
+    if (!detected.has(fw.category)) continue;
+    const { count, actionable } = countMatches(fullText, fw);
+    const hasConstraint = passages.some(
+      (p) =>
+        p.categories.includes(fw.category) &&
+        p.categories.length === 1 &&
+        /\b(?:within|budget|deadline|by \d|due|₹|\$|€|£)\b/i.test(p.text),
+    );
+    stats.set(fw.category, { count, actionable, hasConstraint });
+  }
+
+  const maxCount = Math.max(0, ...[...stats.values()].map((s) => s.count));
+  if (maxCount < 4) return detected;
+
+  const kept = new Set<string>();
+  for (const [cat, stat] of stats.entries()) {
+    // Drop a lone passive mention when another category clearly dominates the brief
+    // (e.g. a 15-signal video editing brief mentioning an existing logo or flyer once).
+    const isIncidental =
+      stat.count === 1 &&
+      maxCount >= stat.count * 4 &&
+      !stat.actionable &&
+      !stat.hasConstraint;
+    if (!isIncidental) kept.add(cat);
+  }
+  return kept.size ? kept : detected;
+}
+
 export function planWorkflows(sources: MaskedSource[], frameworks: Framework[], selected?: string[], fallback?: string[]): Plan[] {
   const passages = sources.flatMap(source =>
     segments(source.text, frameworks).map(p => ({ ...p, source, group: fileGroup(source.id) }))
   );
-  const detected = new Set(passages.flatMap(p => p.categories));
+  const rawDetected = new Set(passages.flatMap(p => p.categories));
+  const detected = selected?.length ? rawDetected : pruneIncidentalCategories(passages, rawDetected, frameworks);
   const wanted = new Set(selected?.length ? selected : detected.size ? detected : fallback);
   const via = selected?.length ? "selected" : detected.size ? "detected" : "agent";
   const perFile = new Map<string, Set<string>>();
