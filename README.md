@@ -39,17 +39,31 @@ Expect **Creative & Design** and **Technology**. Expand each category on the ove
 
 The live adapter sends masked passages and the relevant field definitions using the Azure AI Projects SDK. It uses `store: false` and allows one retry for malformed model output. Authentication errors and rate limits surface to the user. Longer documents and multiple categories can require several sequential, billable requests. Keep the remote prompt aligned with [agent/instructions.txt](agent/instructions.txt). Editing the local file does not publish it.
 
-### Supabase mode (Projects, Client Forms & Notifications)
+### Saved mode — Supabase (Projects, Client Forms & Notifications)
 
-Quick Brief works without any database or login. To enable persistent **Projects**, **Google Sign-In** (Supabase Auth), shareable **Client Forms**, and **Notifications**:
+**Quick mode** works without any database or login (`POST /api/analyze` and `POST /api/upload` stay open, nothing is stored on the server, and refreshing clears the brief). *(Note: clicking Google sign-in from a Quick-mode brief temporarily stashes that draft in `sessionStorage` under `PENDING_SAVE_KEY` for up to 15 minutes solely to survive the OAuth redirect, then deletes it immediately.)*
+
+To enable **Saved mode** (Google or email sign-in via Supabase Auth, persistent **Projects**, shareable **Client Forms**, and **Notifications**):
 
 1. Create a Supabase project and open **SQL Editor**. Run [supabase/schema.sql](supabase/schema.sql) to create `projects`, `project_forms`, `form_submissions`, and `notifications` with Row Level Security policies.
-2. In your Supabase Dashboard under **Authentication -> Providers**, enable **Google** (and add your redirect URL, e.g. `http://localhost:5173` and `http://localhost:3001`).
+2. In your Supabase Dashboard under **Authentication -> Providers**, enable **Google** (and Email if desired) and add your redirect URLs (e.g. `http://localhost:5173`, `http://localhost:3001`, and your Render URL).
 3. Add these variables to your root `.env` (see [.env.example](.env.example)):
-   - `SUPABASE_URL`
-   - `SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY` (required on the backend to accept anonymous client form submissions and create owner notifications)
-4. When those Supabase variables are omitted locally, BriefReady automatically falls back to a local JSON store (`data/briefready-store.json`) and a local preview sign-in option so you can test every feature offline.
+   - `SUPABASE_URL` (required in production)
+   - `SUPABASE_ANON_KEY` (required in production; enforces Row Level Security for signed-in user requests)
+   - `SUPABASE_SERVICE_ROLE_KEY` (**server-only**, never exposed to the frontend; used strictly for unauthenticated public client form routes)
+4. Outside production, when those Supabase variables are omitted, BriefReady provides a **developer-only fallback** (`POST /api/auth/local` and `data/briefready-store.json`) for offline testing. **In production (`NODE_ENV=production`), the server refuses to start without `SUPABASE_URL` and `SUPABASE_ANON_KEY`, and `/api/auth/local` is always disabled.**
+
+### Deployment safety & rate limits (Render)
+
+Quick mode endpoints stay open without sign-in and are protected by bounded in-memory rate limits in [backend/rateLimit.ts](backend/rateLimit.ts) (`app.set("trust proxy", 1)` trusts Render's single reverse proxy so spoofed leftmost `X-Forwarded-For` headers cannot bypass limits; in-memory counters reset on restart/sleep):
+
+| Endpoint | Anonymous (Quick mode) | Signed-in (server-verified JWT) | Global cap |
+| --- | --- | --- | --- |
+| `POST /api/analyze` | **6/min & 25/day** per IP | **15/min & 80/day** per user | **300 AI calls/UTC day** (`AI_DAILY_CAP`) |
+| `POST /api/upload` | **10/min** per IP | **20/min** per user | Max 2 concurrent worker threads |
+| `POST /api/public/forms/:token/submit` | **10/min** per IP | **10/min** per IP | — |
+
+Exceeding a limit returns HTTP `429` with a clear message and a `Retry-After` header. All limits can be tuned with env vars (`ANALYZE_ANON_PER_MIN`, `ANALYZE_ANON_PER_DAY`, `ANALYZE_AUTH_PER_MIN`, `ANALYZE_AUTH_PER_DAY`, `AI_DAILY_CAP`, `UPLOAD_ANON_PER_MIN`, `UPLOAD_AUTH_PER_MIN`, `FORM_SUBMIT_PER_MIN`).
 
 ## Use the workspace
 

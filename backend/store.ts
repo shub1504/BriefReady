@@ -456,11 +456,8 @@ export class SupabaseStore implements BriefStore {
   }
 
   private ownerClient(token: string): SupabaseClient {
-    if (this.serviceKey) {
-      return createClient(this.url, this.serviceKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-    }
+    // Always authenticate signed-in user queries with anonKey + user Bearer JWT
+    // so Supabase Row Level Security (auth.uid() = user_id) is enforced at the database layer.
     return createClient(this.url, this.anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { headers: { Authorization: `Bearer ${token}` } },

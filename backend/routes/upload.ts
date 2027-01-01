@@ -2,6 +2,8 @@ import { Router } from "express";
 import multer from "multer";
 import { Worker } from "node:worker_threads";
 import type { InputFile, Upload } from "../../agent/uploads/extract.ts";
+import { optionalAuthUser } from "../auth.ts";
+import { FixedWindowLimiter, getClientIp, getRateLimits } from "../rateLimit.ts";
 
 const MB = 1024 * 1024;
 const receive = multer({
@@ -34,15 +36,34 @@ function read(files: InputFile[]) {
 
 export function createUploadRouter() {
   const router = Router();
+  const limiter = new FixedWindowLimiter();
   let pending = 0;
-  router.post("/upload", (req, res) => {
+  // Quick mode stays open without sign-in; protected by per-IP rate limits (higher for verified signed-in users).
+  router.post("/upload", async (req, res) => {
     const bytes = Number(req.headers["content-length"]);
     if (!bytes || bytes > 21 * MB) {
       res.status(413).json({ error: "Choose up to 20 MB at once." });
       return;
     }
+
+    const limits = getRateLimits();
+    const user = await optionalAuthUser(req);
+    const key = user ? `user:${user.id}` : `ip:${getClientIp(req)}`;
+    const maxPerMin = user ? limits.uploadAuthPerMin : limits.uploadAnonPerMin;
+    const rate = limiter.check(key, maxPerMin, 60_000);
+    if (!rate.allowed) {
+      res.setHeader("Retry-After", String(rate.retryAfterSeconds));
+      res.status(429).json({
+        error: user
+          ? `Upload limit reached (${maxPerMin}/min). Please wait ${rate.retryAfterSeconds}s and try again.`
+          : `Quick mode upload limit reached (${maxPerMin}/min). Please wait ${rate.retryAfterSeconds}s, or sign in for higher limits.`,
+        code: "RATE_LIMITED",
+      });
+      return;
+    }
+
     if (pending >= 2) {
-      res.status(429).json({ error: "Document readers are busy. Try again shortly." });
+      res.status(429).json({ error: "Document readers are busy. Try again shortly.", code: "RATE_LIMITED" });
       return;
     }
     pending++;

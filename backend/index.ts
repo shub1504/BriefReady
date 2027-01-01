@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getAiMode } from "../agent/ai.ts";
-import { getAuthConfig } from "./config.ts";
+import { assertProductionConfig, getAuthConfig } from "./config.ts";
 import { loadFrameworks } from "./frameworks.ts";
 import { createAnalyzeRouter } from "./routes/analyze.ts";
 import { createAuthRouter } from "./routes/auth.ts";
@@ -35,6 +35,9 @@ export function createApp(options?: { store?: BriefStore }) {
   }
 
   app.disable("x-powered-by");
+  // Trust exactly Render's single reverse proxy hop so req.ip cannot be spoofed
+  // via client-supplied leftmost X-Forwarded-For headers.
+  app.set("trust proxy", 1);
 
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -99,6 +102,7 @@ const isMain =
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
 if (isMain) {
+  assertProductionConfig();
   const port = Number(process.env.PORT ?? 3001);
   const app = createApp();
   app.listen(port, () => {

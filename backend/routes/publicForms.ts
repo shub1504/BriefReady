@@ -1,4 +1,5 @@
 import { Router, type Response } from "express";
+import { FixedWindowLimiter, getClientIp, getRateLimits } from "../rateLimit.ts";
 import { StoreError, type BriefStore } from "../store.ts";
 import type { FormAnswer } from "../types.ts";
 
@@ -12,19 +13,7 @@ function handleError(res: Response, err: unknown, fallback: string) {
 
 export function createPublicFormsRouter(store: BriefStore) {
   const router = Router();
-  const hits = new Map<string, { count: number; resetAt: number }>();
-
-  function allowRate(ip: string): boolean {
-    const now = Date.now();
-    const current = hits.get(ip);
-    if (!current || current.resetAt < now) {
-      hits.set(ip, { count: 1, resetAt: now + 60_000 });
-      return true;
-    }
-    if (current.count >= 30) return false;
-    current.count += 1;
-    return true;
-  }
+  const submitLimiter = new FixedWindowLimiter();
 
   router.get("/public/forms/:token", async (req, res) => {
     try {
@@ -67,10 +56,16 @@ export function createPublicFormsRouter(store: BriefStore) {
 
   router.post("/public/forms/:token/submit", async (req, res) => {
     try {
-      const ip = req.ip || "unknown";
-      if (!allowRate(ip)) {
+      const limits = getRateLimits();
+      const rate = submitLimiter.check(
+        `form-submit:${getClientIp(req)}`,
+        limits.formSubmitPerMin,
+        60_000,
+      );
+      if (!rate.allowed) {
+        res.setHeader("Retry-After", String(rate.retryAfterSeconds));
         res.status(429).json({
-          error: "Too many submissions from this connection. Please wait a minute.",
+          error: `Too many form submissions from this connection (${limits.formSubmitPerMin}/min). Please wait ${rate.retryAfterSeconds}s and try again.`,
           code: "RATE_LIMITED",
         });
         return;

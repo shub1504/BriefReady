@@ -337,6 +337,33 @@
    - **Recommendation:** raise `MAX_OUTPUT_TOKENS` (e.g., `2000`–`2500`) and check `incomplete_details.reason === "max_output_tokens"` before retrying so truncated responses don't waste a second doomed call.
 7. **Note on pre-existing test failures:** `test/projects-forms.test.ts` had 2 pre-existing env-sensitive failures (`actual: 'supabase', expected: 'local'`) because local `.env` enables Supabase; untouched here.
 
+## 2027-01-01 — Deployment Security Hardening (Quick Mode + Saved Mode / Supabase)
+
+### Prompts used
+- Make BriefReady safe to deploy (tests first), keeping both Quick mode (no sign-in, nothing stored) and Saved mode (Supabase Google/email sign-in). Keep `/api/analyze` and `/api/upload` open without login, add per-IP limits + global daily AI cap + Render proxy IP handling, disable `/api/auth/local` in production and refuse to start without Supabase config, check Quick-mode storage (`frontend/src/draft.ts` and `PENDING_SAVE_KEY` redirect stash), verify `SUPABASE_SERVICE_ROLE_KEY` never reaches frontend and RLS protects user projects, and update `PLAN.md`/`README.md` for dual modes + Supabase. Run tests, typecheck, build, commit locally (no push), and stop.
+
+### What was done (AI-assisted)
+1. **Wrote `test/security.test.ts` first** (failed initially because `assertProductionConfig` didn't exist yet).
+2. **Added `backend/rateLimit.ts`** (bounded in-memory fixed-window limiter, `Retry-After` headers, clear `429` messages, env overrides):
+   - `/api/analyze`: anon 6/min & 25/day per IP; verified signed-in 15/min & 80/day per user; global `AI_DAILY_CAP` (300/UTC day). Applied *after* basic input validation.
+   - `/api/upload`: anon 10/min per IP; verified signed-in 20/min per user.
+   - `/api/public/forms/:token/submit`: 10/min per IP.
+3. **Hardened Render proxy & production startup (`backend/index.ts`, `backend/config.ts`, `backend/auth.ts`, `backend/routes/auth.ts`):**
+   - Set `app.set("trust proxy", 1)` so spoofed leftmost `X-Forwarded-For` headers cannot bypass per-IP limits.
+   - Added `isProduction()` and `assertProductionConfig()` — refuses to start in production without `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+   - Explicitly disabled `POST /api/auth/local`, `issueLocalSession()`, and `verifyLocalToken()` when `NODE_ENV=production`.
+   - Added `optionalAuthUser(req)` so higher signed-in limits require a server-verified token (fake Bearer tokens stay on anonymous limits).
+4. **Fixed Supabase RLS bypass (`backend/store.ts`):**
+   - Found that `SupabaseStore.ownerClient()` used `SUPABASE_SERVICE_ROLE_KEY` whenever present, bypassing RLS for signed-in user requests.
+   - Changed `ownerClient()` to **always** use `this.anonKey` + `Authorization: Bearer ${token}` so Postgres RLS (`auth.uid() = user_id`) enforces isolation on all 4 tables (`projects`, `project_forms`, `form_submissions`, `notifications`). Reserved `serviceClient()` strictly for unauthenticated public client form routes.
+5. **Quick-mode storage audit (reported without changing `App.tsx`):**
+   - `frontend/src/draft.ts`: clean (zero storage calls).
+   - Quick mode backend routes: write no DB rows, no `data/` files, no request/file logs.
+   - `localStorage`: only `briefready-theme` (`"dark"` / `"light"`).
+   - `sessionStorage`: found `LOCAL_AUTH_KEY` (local demo auth token only) and **`PENDING_SAVE_KEY`** (`frontend/src/App.tsx` lines 276, 278, 444) — only written right before a **Google OAuth redirect** so a brief survives the redirect (15-min expiry, immediately removed on restore). Left untouched per instruction to report before changing.
+6. **Updated `PLAN.md` and `README.md`** to describe Quick mode, Saved mode, Supabase (instead of Azure SQL), rate limits, production guards, and RLS isolation.
+
+
 
 
 
